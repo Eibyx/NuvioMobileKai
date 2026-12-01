@@ -34,6 +34,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -90,7 +91,10 @@ fun FolderDetailScreen(
     }.collectAsState()
     val folder = uiState.folder
     val useNativeNavigation = LocalUseNativeNavigation.current
-    val coverImageUrl = folder?.coverImageUrl?.takeIf { it.isNotBlank() }
+    // The folder's hero backdrop (as the TV app shows it), else its cover; its title logo goes over it.
+    val coverImageUrl = folder?.heroBackdropUrl?.takeIf { it.isNotBlank() }
+        ?: folder?.coverImageUrl?.takeIf { it.isNotBlank() }
+    val titleLogoUrl = folder?.titleLogoUrl?.takeIf { it.isNotBlank() }
     val density = LocalDensity.current
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val maxHeroHeightPx = with(density) { FolderCoverHeight.toPx() }
@@ -140,7 +144,8 @@ fun FolderDetailScreen(
         if (coverImageUrl != null && heroHeight > 0.dp) {
             FolderCoverImage(
                 imageUrl = coverImageUrl,
-                title = folder.title,
+                title = folder?.title.orEmpty(),
+                logoUrl = titleLogoUrl,
                 modifier = Modifier.height(heroHeight),
             )
         }
@@ -206,16 +211,44 @@ private val NativeNavigationBarHeight = 44.dp
 private fun FolderCoverImage(
     imageUrl: String,
     title: String,
+    logoUrl: String?,
     modifier: Modifier = Modifier,
 ) {
-    AsyncImage(
-        model = imageUrl,
-        contentDescription = title,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(FolderCoverHeight),
-        contentScale = ContentScale.Crop,
-    )
+    var logoFailed by remember(logoUrl) { mutableStateOf(false) }
+    Box(modifier = modifier.fillMaxWidth()) {
+        AsyncImage(
+            model = imageUrl,
+            contentDescription = title,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(FolderCoverHeight),
+            contentScale = ContentScale.Crop,
+        )
+        if (logoUrl != null && !logoFailed) {
+            val page = MaterialTheme.colorScheme.background
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            0.45f to androidx.compose.ui.graphics.Color.Transparent,
+                            1f to page.copy(alpha = 0.85f),
+                        ),
+                    ),
+            )
+            com.nuvio.app.core.ui.ArtworkLogoImage(
+                model = logoUrl,
+                contentDescription = title,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 16.dp)
+                    .fillMaxWidth(0.62f)
+                    .height(72.dp),
+                contentScale = ContentScale.Fit,
+                onError = { logoFailed = true },
+            )
+        }
+    }
 }
 
 @Composable
