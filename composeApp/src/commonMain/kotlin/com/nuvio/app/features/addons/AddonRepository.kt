@@ -1,9 +1,9 @@
 package com.nuvio.app.features.addons
 
 import co.touchlab.kermit.Logger
-import com.nuvio.app.core.logging.InAppLogger
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
+import com.nuvio.app.core.logging.InAppLogger
 import com.nuvio.app.core.network.SupabaseProvider
 import com.nuvio.app.core.sync.putSyncOriginClientId
 import com.nuvio.app.features.profiles.ProfileRepository

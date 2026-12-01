@@ -57,6 +57,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.nuvio.app.core.ui.LocalPosterClickAnchor
 import com.nuvio.app.core.ui.LocalVerticalBarPadding
 import com.nuvio.app.core.ui.collectMappedAsState
+import com.nuvio.app.features.usenet.UsenetRepository
 import com.nuvio.app.navigation.PosterNavigationState
 import com.nuvio.app.navigation.posterNavigationEntry
 import com.nuvio.app.core.auth.AuthRepository
@@ -120,6 +121,7 @@ import com.nuvio.app.features.home.HomeRepository
 import com.nuvio.app.features.home.buildAddonCatalogRefreshSignature
 import com.nuvio.app.features.home.removeContinueWatchingCard
 import com.nuvio.app.features.home.components.HomeHeroTrailerPlaybackController
+import com.nuvio.app.features.home.buildHomeCatalogDefinitions
 import com.nuvio.app.features.home.opensDetails
 import com.nuvio.app.features.home.components.shouldBlurContinueWatchingArtwork
 import com.nuvio.app.features.library.refreshLibraryReleaseScheduleIfStale
@@ -143,6 +145,7 @@ import com.nuvio.app.features.livetv.LiveTvVodPlayback
 import com.nuvio.app.features.membership.MemberAccessRepository
 import com.nuvio.app.features.notifications.EpisodeReleaseNotificationsRepository
 import com.nuvio.app.features.p2p.P2pSettingsRepository
+import com.nuvio.app.features.usenet.UsenetPlayback
 import com.nuvio.app.features.party.PartyEvent
 import com.nuvio.app.features.party.PartyMedia
 import com.nuvio.app.features.party.PartyRepository
@@ -211,12 +214,14 @@ import com.nuvio.app.navigation.*
 import com.nuvio.app.core.ui.glass.nuvioBackdropSource
 import com.nuvio.app.core.ui.glass.rememberNuvioBackdrop
 import com.nuvio.app.features.servers.ServerRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -439,8 +444,11 @@ internal fun MainAppContent(
             .collectLatest {
                 val enabledAddons = AddonRepository.uiState.value.addons.enabledAddons()
                 if (enabledAddons.isWaitingForFirstEnabledManifest()) return@collectLatest
-                HomeCatalogSettingsRepository.syncCatalogs(enabledAddons)
-                HomeRepository.refresh(enabledAddons)
+                val definitions = withContext(Dispatchers.Default) {
+                    buildHomeCatalogDefinitions(enabledAddons)
+                }
+                HomeCatalogSettingsRepository.syncCatalogs(enabledAddons, definitions)
+                HomeRepository.refresh(enabledAddons, definitions = definitions)
             }
     }
 
@@ -793,6 +801,8 @@ internal fun MainAppContent(
                     AppVisibility.Foreground -> {
                         InAppLogger.debug("App/Foreground", "foreground event: refreshing network status")
                         com.nuvio.app.features.cloudstorage.CloudStorageRepository.refreshOnAppOpen()
+                        UsenetRepository.onAppForegrounded()
+                        com.nuvio.app.features.settings.resumeProfileInsightTitleFacts()
                         NetworkStatusRepository.requestForegroundRefresh()
                         DeviceSessionRegistration.registerIfAuthenticated()
                         MemberAccessRepository.refreshIfStale()
@@ -806,6 +816,7 @@ internal fun MainAppContent(
                         }
                     }
                     AppVisibility.Background -> {
+                        UsenetRepository.onAppBackgrounded()
                         SyncManager.stopPeriodicNuvioSyncPull()
                         WatchProgressRepository.flushPendingWrites()
                     }
@@ -819,6 +830,8 @@ internal fun MainAppContent(
     var lastExternalPlayerLaunch by remember { mutableStateOf<PlayerLaunch?>(null) }
     val activePlaybackProfileId = activeProfileIndex ?: ProfileRepository.activeProfileId
     val launchExternalPlayer = rememberExternalPlayerLauncher { result ->
+        // Back from the external player: nothing plays its Usenet session any more.
+        UsenetPlayback.release(lastExternalPlayerLaunch?.sourceUrl)
         if (result != null) {
             val fallbackSession = lastExternalPlayerLaunch?.externalPlaybackSession()
             coroutineScope.launch {
@@ -983,6 +996,9 @@ internal fun MainAppContent(
                     NuvioToastController.show(externalPlayerFailedText)
                     false
                 }
+            }.also { launched ->
+                // A Usenet session opened for a player that never started has no owner.
+                if (!launched) UsenetPlayback.release(launch.sourceUrl)
             }
         }
 

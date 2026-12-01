@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.shimmer
 import com.nuvio.app.core.ui.LocalOnBackdrop
@@ -267,12 +268,17 @@ private fun TabletStreamsLayoutContent(
                                 .fillMaxSize()
                                 .padding(16.dp),
                         ) {
-                            val smartStreams = rememberSmartStreams(
-                                listState = rememberStreamSearchResult(uiState, searchQuery, showSearchField).uiState,
-                                allState = uiState,
-                                debridEnabled = debridEnabled,
-                                isEpisode = isEpisode,
-                            )
+                            val smartSettings by SmartStreamSettingsRepository.state.collectAsStateWithLifecycle()
+                            val smartStreams = if (smartSettings.smartSorting) {
+                                rememberSmartStreams(
+                                    listState = rememberStreamSearchResult(uiState, searchQuery, showSearchField).uiState,
+                                    allState = uiState,
+                                    debridEnabled = debridEnabled,
+                                    isEpisode = isEpisode,
+                                )
+                            } else {
+                                null
+                            }
                             val listHeader: @Composable () -> Unit = {
                                 Column {
                                     if ((resumePositionMs != null && resumePositionMs > 0L) || (resumeProgressFraction != null && resumeProgressFraction > 0f)) {
@@ -295,11 +301,13 @@ private fun TabletStreamsLayoutContent(
                                         modifier = Modifier.padding(bottom = 4.dp),
                                     )
 
-                                    SmartStreamControls(
-                                        state = smartStreams,
-                                        onPlay = { stream -> onStreamSelected(stream, resumePositionMs, resumeProgressFraction) },
-                                        modifier = Modifier.padding(bottom = 8.dp),
-                                    )
+                                    smartStreams?.let { state ->
+                                        SmartStreamControls(
+                                            state = state,
+                                            onPlay = { stream -> onStreamSelected(stream, resumePositionMs, resumeProgressFraction) },
+                                            modifier = Modifier.padding(bottom = 8.dp),
+                                        )
+                                    }
 
                                     if (showSearchField) {
                                         StreamSearchField(
@@ -317,16 +325,16 @@ private fun TabletStreamsLayoutContent(
                                 StreamSearchEmptyBlock(modifier = Modifier.weight(1f))
                                 return@Column
                             }
-                            if (smartStreams.result?.emptyBecauseOfFilters == true) {
+                            if (smartStreams?.result?.emptyBecauseOfFilters == true) {
                                 listHeader()
                                 SmartFiltersEmptyBlock(modifier = Modifier.weight(1f))
                                 return@Column
                             }
 
                             StreamList(
-                                uiState = smartStreams.result?.listState ?: listUiState.uiState,
-                                smartStreams = smartStreams.result?.sortedStreams,
-                                bestStream = smartStreams.result?.best?.stream,
+                                uiState = smartStreams?.result?.listState ?: listUiState.uiState,
+                                smartStreams = smartStreams?.result?.sortedStreams,
+                                bestStream = smartStreams?.result?.best?.stream,
                                 debridEnabled = debridEnabled,
                                 appendInstantServiceToDefaultName = appendInstantServiceToDefaultName,
                                 onStreamSelected = onStreamSelected,

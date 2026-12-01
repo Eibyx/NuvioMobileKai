@@ -7,6 +7,7 @@ import android.graphics.drawable.ColorDrawable
 import com.nuvio.app.features.details.FavoritePeopleStorage
 import android.content.Intent
 import android.content.res.Configuration
+import com.nuvio.app.features.audiosync.AudioSyncFallback
 import com.nuvio.app.features.autosync.AutoSyncPreferencesAndroid
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -94,6 +95,7 @@ import com.nuvio.app.features.simkl.SimklAuthStorage
 import com.nuvio.app.features.simkl.SimklSyncStorage
 import com.nuvio.app.features.tmdb.TmdbSettingsStorage
 import com.nuvio.app.features.updater.AndroidAppUpdaterPlatform
+import com.nuvio.app.features.usenet.UsenetPlatform
 import com.nuvio.app.features.watched.WatchedStorage
 import com.nuvio.app.features.streams.SmartStreamSettingsStorage
 import com.nuvio.app.features.watching.domain.WatchedThresholdStorage
@@ -140,6 +142,7 @@ open class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         ProfileBiometricAuth.initialize(this)
         AutoSyncPreferencesAndroid.initialize(applicationContext) // AutoSync hook
+        AudioSyncFallback.initialize(applicationContext)
         window.setBackgroundDrawable(ColorDrawable(launchWindowBackground))
         SyncClientIdentityStorage.initialize(applicationContext)
         AddonHttpClientProvider.initialize(applicationContext)
@@ -166,6 +169,7 @@ open class MainActivity : AppCompatActivity() {
         PlayerTrackPreferenceStorage.initialize(applicationContext)
         P2pSettingsStorage.initialize(applicationContext)
         P2pStreamingEngine.initialize(applicationContext)
+        UsenetPlatform.initialize(applicationContext)
         ExternalPlayerPlatform.initialize(applicationContext)
         SubtitleFileCache.initialize(applicationContext)
         ProfileStorage.initialize(applicationContext)

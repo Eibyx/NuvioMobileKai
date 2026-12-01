@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 private const val DEFAULT_MAX_LOG_LINES = 3_000
+private const val MAX_LOG_MESSAGE_CHARS = 2_000
 
 internal expect fun currentInAppLogTimestamp(): String
 
@@ -57,8 +58,13 @@ object InAppLogger {
     fun error(tag: String, message: String) = log(InAppLogLevel.Error, tag, message)
 
     fun log(level: InAppLogLevel, tag: String, message: String) {
-        val trimmedMessage = redactLocalStreamTokens(message.trim())
-        if (trimmedMessage.isEmpty()) return
+        val fullMessage = redactLocalStreamTokens(message.trim())
+        if (fullMessage.isEmpty()) return
+        val trimmedMessage = if (fullMessage.length <= MAX_LOG_MESSAGE_CHARS) {
+            fullMessage
+        } else {
+            fullMessage.take(MAX_LOG_MESSAGE_CHARS) + "… (+${fullMessage.length - MAX_LOG_MESSAGE_CHARS} chars)"
+        }
 
         val timestamp = currentInAppLogTimestamp()
         val safeTag = tag.trim().ifEmpty { "App" }

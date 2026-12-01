@@ -51,6 +51,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -119,9 +120,11 @@ import com.nuvio.app.core.ui.withVerticalBar
 import com.nuvio.app.features.home.stableKey
 import com.nuvio.app.navigation.LocalUseNativeNavigation
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
@@ -261,7 +264,8 @@ internal fun HomeHeroSection(
         }
     }
 
-    ScreenActivityEffect(autoScrollPage, items.size, effectiveTrailerPlaybackEnabled) { active ->
+    var heroTouchCount by remember { mutableIntStateOf(0) }
+    ScreenActivityEffect(autoScrollPage, items.size, effectiveTrailerPlaybackEnabled, heroTouchCount) { active ->
         if (!active || items.size <= 1 || effectiveTrailerPlaybackEnabled) return@ScreenActivityEffect
         delay(HERO_AUTO_SCROLL_INTERVAL_MS)
         while (pagerState.isScrollInProgress) {
@@ -269,7 +273,9 @@ internal fun HomeHeroSection(
         }
 
         val nextPage = pagerState.currentPage + 1
-        pagerState.animateScrollToPage(nextPage)
+        withContext(NonCancellable) {
+            pagerState.animateScrollToPage(nextPage)
+        }
     }
 
     val isCardStyle = heroStyle == HomeHeroStyle.CARD
@@ -300,6 +306,7 @@ internal fun HomeHeroSection(
                     pagerState = pagerState,
                     itemCount = items.size,
                     coroutineScope = coroutineScope,
+                    onTouch = { heroTouchCount += 1 },
                 )
                 .clip(heroShape),
         ) {
@@ -1145,12 +1152,14 @@ private fun Modifier.homeHeroPagerGesture(
     pagerState: PagerState,
     itemCount: Int,
     coroutineScope: CoroutineScope,
+    onTouch: () -> Unit = {},
 ): Modifier {
     if (itemCount <= 1) return this
 
     return pointerInput(pagerState, itemCount) {
         awaitEachGesture {
             val down = awaitFirstDown(pass = PointerEventPass.Initial)
+            onTouch()
             val widthPx = size.width.toFloat().takeIf { it > 0f } ?: return@awaitEachGesture
             val velocityTracker = VelocityTracker().apply {
                 addPosition(down.uptimeMillis, down.position)

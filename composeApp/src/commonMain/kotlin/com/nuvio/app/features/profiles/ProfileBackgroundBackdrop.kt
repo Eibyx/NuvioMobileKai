@@ -1,5 +1,7 @@
 package com.nuvio.app.features.profiles
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.ProfileMeshBackground
 import com.nuvio.app.core.ui.isDarkAppearance
 import com.nuvio.app.features.membership.MemberAccessRepository
@@ -64,30 +67,36 @@ fun ProfileBackgroundBackdrop(
             null -> null
         }
 
-        if (backgroundModel == null) {
-            ProfileMeshBackground(
-                profileColor = profileColor,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            AsyncImage(
-                model = backgroundModel,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    // A veil in the page colour, so the screen's text reads over the picture.
-                    .background(
-                        if (MaterialTheme.isDarkAppearance) {
-                            Color.Black.copy(alpha = 0.28f)
-                        } else {
-                            MaterialTheme.colorScheme.background.copy(alpha = 0.55f)
-                        },
-                    ),
-            )
+        ProfileMeshBackground(
+            profileColor = profileColor,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Crossfade(
+            targetState = backgroundModel,
+            animationSpec = tween(NuvioTokens.Motion.slowMillis),
+            modifier = Modifier.fillMaxSize(),
+            label = "profile_background",
+        ) { model ->
+            if (model != null) {
+                AsyncImage(
+                    model = model,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            // A veil in the page colour, so the screen's text reads over the picture.
+                            if (MaterialTheme.isDarkAppearance) {
+                                Color.Black.copy(alpha = 0.28f)
+                            } else {
+                                MaterialTheme.colorScheme.background.copy(alpha = 0.55f)
+                            },
+                        ),
+                )
+            }
         }
     }
 }

@@ -9,6 +9,7 @@ import platform.UIKit.UIViewController
 interface NuvioPlayerBridge {
     fun createPlayerViewController(): UIViewController
     fun loadFile(url: String)
+    fun setDemuxerLavfOptions(options: String)
     fun loadFileWithAudio(
         videoUrl: String,
         audioUrl: String?,
@@ -23,6 +24,7 @@ interface NuvioPlayerBridge {
     fun getKeepsPlaybackInBackground(): Boolean
     fun retry()
     fun isPictureInPictureSupported(): Boolean
+    fun getTracksGeneration(): Long
     fun startPictureInPicture()
     fun setVideoZoom(scale: Double)
     fun setExperimentalSinglePrimaryPictureInPictureEnabled(enabled: Boolean)
@@ -115,6 +117,7 @@ interface NuvioPlayerBridge {
     fun setKeyboardShortcutHandler(handler: ((String) -> Unit)?)
     fun getProperty(name: String): String
     fun destroy()
+    fun releaseForExit()
 }
 
 fun interface SubtitleTextHandler {

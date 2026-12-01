@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.automirrored.rounded.Toc
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.Flag
@@ -96,6 +97,7 @@ internal fun PlayerToolbar(
     /** Hold-to-compare with the original picture; shown while shaders run. */
     showShaderCompare: Boolean = false,
     onDiscTitlesClick: (() -> Unit)? = null,
+    onCustomizeToolbarClick: (() -> Unit)? = null,
 ) {
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Spacer(Modifier.weight(1f))
@@ -143,6 +145,15 @@ internal fun PlayerToolbar(
                     icon = if (isCasting) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
                     onClick = it,
                 )
+            }
+            onCustomizeToolbarClick?.let { customize ->
+                if (!isLocked) {
+                    PlayerAction(
+                        description = stringResource(Res.string.settings_playback_toolbar_layout),
+                        icon = Icons.Rounded.Build,
+                        onClick = customize,
+                    )
+                }
             }
             PlayerAction(
                 description = stringResource(
@@ -297,7 +308,7 @@ internal fun PlayerControlActions(
         onVideoSettingsClick?.let {
             this[PlayerToolbarButton.VIDEO_SETTINGS] = PlayerControlAction(
                 stringResource(Res.string.player_action_video_settings), it,
-                icon = Icons.Rounded.Build,
+                icon = Icons.Rounded.Tune,
             )
         }
         onSubmitIntroClick?.let {
@@ -310,12 +321,17 @@ internal fun PlayerControlActions(
     val playerSettings by PlayerSettingsRepository.uiState.collectAsState()
     val toolbarLayout = playerSettings.toolbarLayout
     val primaryActions = toolbarLayout.visibleButtons.mapNotNull(availableActions::get)
-    val secondaryActions = toolbarLayout.hiddenButtons.mapNotNull(availableActions::get)
-    val hasOverflow = secondaryActions.isNotEmpty()
+    val overflowActions = toolbarLayout.overflowButtons.mapNotNull(availableActions::get)
+    val hasOverflow = overflowActions.isNotEmpty()
     var expanded by remember(hasOverflow) { mutableStateOf(false) }
     val scrollState = rememberScrollState()
     LaunchedEffect(expanded, scrollState.maxValue) {
         if (expanded) scrollState.animateScrollTo(scrollState.maxValue) else scrollState.scrollTo(0)
+    }
+    val boxAlignment = when (toolbarLayout.alignment) {
+        PlayerControlBarAlignment.LEFT -> Alignment.CenterStart
+        PlayerControlBarAlignment.CENTER -> Alignment.Center
+        PlayerControlBarAlignment.RIGHT -> Alignment.CenterEnd
     }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
@@ -323,45 +339,49 @@ internal fun PlayerControlActions(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(modifier = Modifier.weight(1f)) {
-                Row(
-                    modifier = Modifier
-                        .playerLiquidGlass(
-                            shape = PlayerGlassCapsule,
-                            refractionHeight = 8.dp,
-                            refractionAmount = 12.dp,
-                        )
-                        .horizontalScroll(scrollState),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    (if (expanded) primaryActions + secondaryActions else primaryActions).forEach { action ->
-                        Box {
-                            PlayerAction(
-                                description = action.description,
-                                onClick = {
-                                    onInteraction()
-                                    action.onClick()
-                                },
-                                icon = action.icon,
-                                painter = action.painter,
-                                iconSize = action.iconSize,
-                                tint = action.tint,
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = boxAlignment,
+            ) {
+                if (primaryActions.isNotEmpty() || hasOverflow) {
+                    Row(
+                        modifier = Modifier
+                            .playerLiquidGlass(
+                                shape = PlayerGlassCapsule,
+                                refractionHeight = 8.dp,
+                                refractionAmount = 12.dp,
                             )
-                            if (action.active) ActiveDot(Modifier.align(Alignment.TopEnd).padding(top = 9.dp, end = 9.dp))
-                            action.popup?.invoke()
+                            .horizontalScroll(scrollState),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        (if (expanded && hasOverflow) primaryActions + overflowActions else primaryActions).forEach { action ->
+                            Box {
+                                PlayerAction(
+                                    description = action.description,
+                                    onClick = {
+                                        onInteraction()
+                                        action.onClick()
+                                    },
+                                    icon = action.icon,
+                                    painter = action.painter,
+                                    iconSize = action.iconSize,
+                                    tint = action.tint,
+                                )
+                                action.popup?.invoke()
+                            }
                         }
-                    }
-                    if (hasOverflow) {
-                        PlayerAction(
-                            description = stringResource(
-                                if (expanded) Res.string.compose_player_fewer_actions else Res.string.compose_player_more_actions,
-                            ),
-                            onClick = {
-                                expanded = !expanded
-                                onInteraction()
-                            },
-                            icon = if (expanded) Icons.AutoMirrored.Rounded.KeyboardArrowLeft else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        )
+                        if (hasOverflow) {
+                            PlayerAction(
+                                description = stringResource(
+                                    if (expanded) Res.string.compose_player_fewer_actions else Res.string.compose_player_more_actions,
+                                ),
+                                onClick = {
+                                    expanded = !expanded
+                                    onInteraction()
+                                },
+                                icon = if (expanded) Icons.AutoMirrored.Rounded.KeyboardArrowLeft else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            )
+                        }
                     }
                 }
             }
@@ -502,7 +522,7 @@ internal fun playerControlActions(
         onVideoSettingsClick?.let {
             PlayerControlAction(
                 stringResource(Res.string.player_action_video_settings), it,
-                icon = Icons.Rounded.Build,
+                icon = Icons.Rounded.Tune,
             )
         },
         onSubmitIntroClick?.let {
