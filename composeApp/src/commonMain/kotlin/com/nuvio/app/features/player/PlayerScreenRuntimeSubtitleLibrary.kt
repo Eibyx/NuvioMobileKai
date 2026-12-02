@@ -157,6 +157,9 @@ private suspend fun PlayerScreenRuntime.publishLibraryResult(result: LibrarySear
     }
 }
 
+private fun baseLanguage(code: String?): String? =
+    code?.trim()?.lowercase()?.replace('_', '-')?.substringBefore('-')?.takeIf { it.length in 2..3 && it != "und" }
+
 internal fun PlayerScreenRuntime.preferredSubtitlePrimaryTarget(): String? {
     val preferred = normalizeLanguageCode(playerSettingsUiState.preferredSubtitleLanguage)
     if (preferred == SubtitleLanguageOption.NONE || preferred == SubtitleLanguageOption.FORCED) return null
@@ -183,7 +186,12 @@ internal fun PlayerScreenRuntime.tryAutoSelectLibrarySubtitle(primaryTarget: Str
         return true
     }
     val candidate = library.firstOrNull { libraryPrepared[it.id]?.picked == true }
-        ?: primaryTarget?.let { target -> library.firstOrNull { SubtitleLanguageMatching.matchesLanguageCode(it.language, target) } }
+        ?: primaryTarget?.let { target ->
+            // The user's own folders: a Spanish file goes with a Spanish preference whatever the variant
+            // (es-ES, es-419, untagged), the full subtitle before a forced one.
+            library.firstOrNull { SubtitleLanguageMatching.matchesLanguageCode(it.language, target) }
+                ?: library.firstOrNull { baseLanguage(it.language) != null && baseLanguage(it.language) == baseLanguage(target) }
+        }
         ?: return false
     val controller = playerController ?: return false
     preferredSubtitleSelectionApplied = true
