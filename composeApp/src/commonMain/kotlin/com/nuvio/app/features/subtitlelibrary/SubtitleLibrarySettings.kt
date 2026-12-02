@@ -144,6 +144,12 @@ object SubtitleLibraryStore {
         settings.copy(picks = (settings.picks - episodeKey + (episodeKey to pick)).entries.toList().takeLast(MAX_PICKS).associate { it.toPair() })
     }
 
+    /** Forgets a pick whose file is gone (renamed or moved), so the episode is searched again. */
+    fun unpick(episodeKey: String) = edit { settings -> settings.copy(picks = settings.picks - episodeKey) }
+
+    /** Forgets a link whose folder is gone, so the series folder is found by its name again. */
+    fun unlink(seriesKey: String) = edit { settings -> settings.copy(links = settings.links - seriesKey) }
+
     private fun edit(change: (SubtitleLibrarySettings) -> SubtitleLibrarySettings) {
         ensureLoaded()
         val updated = change(state.value)

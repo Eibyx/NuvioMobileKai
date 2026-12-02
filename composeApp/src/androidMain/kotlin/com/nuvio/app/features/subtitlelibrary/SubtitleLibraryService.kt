@@ -162,8 +162,20 @@ internal object SubtitleLibraryService {
                 if (pick != null) {
                     val entry = LibraryEntry(pick.fileId, pick.fileName, false, pick.sizeBytes, pick.modifiedEpochMs, pick.filePath)
                     val folder = LibraryEntry(pick.folderEntryId, "", true, path = pick.folderPath)
-                    subtitles += prepare(source, EpisodeSubtitle(entry, emptyList(), folder), query, picked = true)
-                    continue
+                    val prepared = try {
+                        prepare(source, EpisodeSubtitle(entry, emptyList(), folder), query, picked = true)
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        // The picked file was renamed or moved: forget the pick and search as usual.
+                        InAppLogger.info(TAG, "${root.origin} picked subtitle is gone; searching again")
+                        query.episodeKey?.let(SubtitleLibraryStore::unpick)
+                        null
+                    }
+                    if (prepared != null) {
+                        subtitles += prepared
+                        continue
+                    }
                 }
                 val link = query.seriesKey?.let { settings.links[it] }?.takeIf { it.rootId == root.id }
                 var match = LibraryMatcher.animeFolder(list(source, source.rootId, root.folderPath), query.titles, link?.folderEntryId)
@@ -171,6 +183,10 @@ internal object SubtitleLibraryService {
                     // The series folder may have been uploaded after the listing was cached: read it again.
                     match = LibraryMatcher.animeFolder(list(source, source.rootId, root.folderPath, force = true), query.titles, link?.folderEntryId)
                     InAppLogger.info(TAG, "${root.origin} series folder not in the cached listing; read again: ${match::class.simpleName}")
+                }
+                if (link != null && match is AnimeFolderMatch.Found && !match.linked) {
+                    // The linked folder is gone (renamed or moved) and the name found another: drop the old link.
+                    query.seriesKey?.let(SubtitleLibraryStore::unlink)
                 }
                 when (match) {
                     is AnimeFolderMatch.Found -> {
