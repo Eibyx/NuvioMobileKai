@@ -158,7 +158,11 @@ internal object SubtitleLibraryService {
 
     // ---- Search ---------------------------------------------------------------------------------
 
-    suspend fun search(query: LibraryQuery): LibrarySearchResult = withContext(Dispatchers.IO) {
+    /**
+     * Every folder is searched at once (the phone's own folder first) and [onPartial] gets the
+     * results so far each time one finishes: a slow cloud folder does not hold up a local one.
+     */
+    suspend fun search(query: LibraryQuery, onPartial: (LibrarySearchResult) -> Unit = {}): LibrarySearchResult = withContext(Dispatchers.IO) {
         val settings = SubtitleLibraryStore.current()
         val roots = settings.enabledFolders
         if (roots.isEmpty() || query.episode == null && query.titles.isEmpty()) return@withContext LibrarySearchResult()
@@ -168,9 +172,50 @@ internal object SubtitleLibraryService {
         val unavailable = mutableListOf<Pair<SubtitleFolder, LibraryUnavailable>>()
         val needsLink = mutableListOf<SubtitleFolder>()
         val animeFolders = mutableMapOf<String, LibraryEntry>()
-        for (root in roots) {
-            coroutineContext.ensureActive()
-            val source = sourceFor(root) ?: continue
+        val merge = Any()
+        val ordered = roots.sortedBy { if (it.originKind == SubtitleOrigin.LOCAL) 0 else 1 }
+        fun snapshot() = synchronized(merge) {
+            LibrarySearchResult(
+                ordered.flatMap { root -> subtitles.filter { it.root.id == root.id } },
+                unavailable.toList(),
+                needsLink.toList(),
+                animeFolders.toMap(),
+            )
+        }
+        coroutineScope {
+            ordered.map { root ->
+                async {
+                    val found = mutableListOf<PreparedLibrarySubtitle>()
+                    var failure: LibraryUnavailable? = null
+                    var unlinked = false
+                    var folderFound: LibraryEntry? = null
+                    searchRoot(root, settings, query, ::elapsed, found, { failure = it }, { unlinked = true }, { folderFound = it })
+                    synchronized(merge) {
+                        subtitles += found
+                        failure?.let { unavailable += root to it }
+                        if (unlinked) needsLink += root
+                        folderFound?.let { animeFolders[root.id] = it }
+                    }
+                    if (found.isNotEmpty()) onPartial(snapshot())
+                }
+            }.awaitAll()
+        }
+        InAppLogger.info(TAG, "search found ${subtitles.size} subtitles in ${elapsed()} ms; unavailable=${unavailable.size} needsLink=${needsLink.size}")
+        snapshot()
+    }
+
+    private suspend fun searchRoot(
+        root: SubtitleFolder,
+        settings: SubtitleLibrarySettings,
+        query: LibraryQuery,
+        elapsed: () -> Long,
+        subtitles: MutableList<PreparedLibrarySubtitle>,
+        onUnavailable: (LibraryUnavailable) -> Unit,
+        onNeedsLink: () -> Unit,
+        onAnimeFolder: (LibraryEntry) -> Unit,
+    ) {
+        run {
+            val source = sourceFor(root) ?: return
             try {
                 source.checkAvailable()
                 val pick = query.episodeKey?.let { settings.picks[it] }?.takeIf { it.rootId == root.id }
@@ -189,7 +234,7 @@ internal object SubtitleLibraryService {
                     }
                     if (prepared != null) {
                         subtitles += prepared
-                        continue
+                        return
                     }
                 }
                 val link = query.seriesKey?.let { settings.links[it] }?.takeIf { it.rootId == root.id }
@@ -206,7 +251,7 @@ internal object SubtitleLibraryService {
                 when (match) {
                     is AnimeFolderMatch.Found -> {
                         InAppLogger.info(TAG, "${root.origin} anime folder found${if (match.linked) " (linked)" else ""} after ${elapsed()} ms")
-                        animeFolders[root.id] = match.folder
+                        onAnimeFolder(match.folder)
                         fun episodeCandidates(files: List<EpisodeSubtitle>) =
                             LibraryMatcher.episodeSubtitles(files, query.season, query.episode, query.absoluteEpisode)
                         var candidates = episodeCandidates(episodeTree(source, match.folder, root))
@@ -234,21 +279,19 @@ internal object SubtitleLibraryService {
                             }.awaitAll().filterNotNull()
                         }
                     }
-                    is AnimeFolderMatch.Ambiguous -> needsLink += root
-                    AnimeFolderMatch.None -> needsLink += root
+                    is AnimeFolderMatch.Ambiguous -> onNeedsLink()
+                    AnimeFolderMatch.None -> onNeedsLink()
                 }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: LibrarySourceException) {
                 InAppLogger.info(TAG, "${root.origin} folder unavailable: ${error.reason}")
-                unavailable += root to error.reason
+                onUnavailable(error.reason)
             } catch (error: Exception) {
                 InAppLogger.warn(TAG, "${root.origin} folder not read: ${error::class.java.simpleName} ${LibraryRedaction.text(error.message)}")
-                unavailable += root to LibraryUnavailable.FAILED
+                onUnavailable(LibraryUnavailable.FAILED)
             }
         }
-        InAppLogger.info(TAG, "search found ${subtitles.size} subtitles in ${elapsed()} ms; unavailable=${unavailable.size} needsLink=${needsLink.size}")
-        LibrarySearchResult(subtitles, unavailable, needsLink, animeFolders)
     }
 
     /** Subtitles in the anime folder and in its season folders (`Temporada 2`, `Season 2`, `S2`). */

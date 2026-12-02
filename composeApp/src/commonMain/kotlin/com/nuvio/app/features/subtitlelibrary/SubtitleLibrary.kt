@@ -56,7 +56,8 @@ data class LibraryVolume(val id: String, val description: String, val removable:
  */
 internal expect object SubtitleLibraryPlatform {
     val isSupported: Boolean
-    suspend fun search(query: LibraryQuery): LibrarySearchResult
+    /** [onPartial] gets the results so far each time one folder finishes (any thread). */
+    suspend fun search(query: LibraryQuery, onPartial: (LibrarySearchResult) -> Unit = {}): LibrarySearchResult
     /** The entries of a folder for the in-player browser; [folderId] null means the root. */
     suspend fun browse(root: SubtitleFolder, folderId: String?, folderPath: String): List<LibraryEntry>
     suspend fun preparePicked(root: SubtitleFolder, folder: LibraryEntry, file: LibraryEntry, query: LibraryQuery): PreparedLibrarySubtitle

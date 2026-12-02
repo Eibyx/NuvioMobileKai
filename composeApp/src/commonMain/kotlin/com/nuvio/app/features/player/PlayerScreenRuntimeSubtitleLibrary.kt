@@ -14,6 +14,8 @@ import com.nuvio.app.features.subtitlelibrary.SubtitleLibraryPlatform
 import com.nuvio.app.features.subtitlelibrary.SubtitleLibraryStore
 import com.nuvio.app.features.subtitlelibrary.SubtitleOrigin
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.subtitle_folders_engine_no_fonts
@@ -67,13 +69,29 @@ internal suspend fun PlayerScreenRuntime.runSubtitleLibrarySearch() {
     librarySubtitlesVideoId = videoId
     librarySearching = true
     try {
-        // Usually ready already: the search started while the streams were being fetched.
-        val prefetched = SubtitleLibraryPrefetch.take(activeVideoId ?: parentMetaId)
-        val query = prefetched?.first ?: buildLibraryQuery()
-        libraryQuery = query
-        val result = prefetched?.second ?: SubtitleLibraryPlatform.search(query)
+        // Usually under way already: the search started while the streams were being fetched.
+        val searchId = activeVideoId ?: parentMetaId
+        val run = SubtitleLibraryPrefetch.running(searchId)
+            ?: SubtitleLibraryPrefetch.launch(searchId) { buildLibraryQuery() }
+        // Each folder's subtitles as soon as that folder is done: the phone's own folder does not
+        // wait for a slow cloud one.
+        val done = coroutineScope {
+            val partials = launch {
+                run.partial.filterNotNull().collect { partial ->
+                    if (activeVideoId == videoId) publishLibraryResult(partial)
+                }
+            }
+            try {
+                run.work.await()
+            } catch (error: CancellationException) {
+                if (run.work.isCancelled) null else throw error
+            } finally {
+                partials.cancel()
+            }
+        } ?: return
+        libraryQuery = done.first
         if (activeVideoId != videoId) return
-        publishLibraryResult(result)
+        publishLibraryResult(done.second)
     } catch (error: CancellationException) {
         throw error
     } catch (error: Exception) {
@@ -170,6 +188,15 @@ internal fun PlayerScreenRuntime.preferredSubtitlePrimaryTarget(): String? {
     ).firstOrNull()
 }
 
+private var lastAutoSelectNote: String? = null
+
+/** Why a folder subtitle was not chosen, logged once until it changes. */
+private fun noteAutoSelect(note: String) {
+    if (note == lastAutoSelectNote) return
+    lastAutoSelectNote = note
+    InAppLogger.info(TAG, "folder subtitle $note")
+}
+
 /**
  * "Elegir automáticamente mis subtítulos": a folder subtitle picked by hand for this episode, or
  * one in the preferred language, is chosen before the file's and the add-ons', and it replaces an
@@ -178,9 +205,12 @@ internal fun PlayerScreenRuntime.preferredSubtitlePrimaryTarget(): String? {
  */
 internal fun PlayerScreenRuntime.tryAutoSelectLibrarySubtitle(primaryTarget: String?): Boolean {
     if (isUserExplicitSubtitleSelection) return false
-    if (!SubtitleLibraryStore.current().autoSelect) return false
     val library = currentLibrarySubtitles
     if (library.isEmpty()) return false
+    if (!SubtitleLibraryStore.current().autoSelect) {
+        noteAutoSelect("not chosen: automatic choice is off in the subtitle folder settings")
+        return false
+    }
     if (selectedAddonSubtitle?.isLibrarySubtitle == true) {
         preferredSubtitleSelectionApplied = true
         return true
@@ -196,8 +226,15 @@ internal fun PlayerScreenRuntime.tryAutoSelectLibrarySubtitle(primaryTarget: Str
         // (an English one for an anime they keep in English): the full one before a forced one.
         ?: library.takeIf { primaryTarget != null }
             ?.firstOrNull { !com.nuvio.app.features.subtitlelibrary.LibraryMatcher.isForcedName(it.display) }
-        ?: return false
-    val controller = playerController ?: return false
+        ?: run {
+            noteAutoSelect("not chosen: preferred subtitles are off or forced-only (${primaryTarget ?: "none"})")
+            return false
+        }
+    val controller = playerController ?: run {
+        // Tried again when the video's tracks arrive.
+        noteAutoSelect("waiting for the player")
+        return false
+    }
     preferredSubtitleSelectionApplied = true
     selectedAddonSubtitleId = candidate.selectionKey
     selectedSubtitleIndex = -1

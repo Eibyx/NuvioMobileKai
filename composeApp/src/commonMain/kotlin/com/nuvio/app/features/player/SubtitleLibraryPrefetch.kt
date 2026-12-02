@@ -12,6 +12,8 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Looks for the episode in the user's subtitle folders while its streams are being fetched, so the
@@ -23,7 +25,22 @@ internal object SubtitleLibraryPrefetch {
     private const val VALID_MS = 10 * 60 * 1000L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    private class Pending(val videoId: String, val startedAtMs: Long, val work: Deferred<Pair<LibraryQuery, LibrarySearchResult>?>)
+    /** A search under way or done: [partial] has the subtitles found so far, folder by folder. */
+    class Pending(
+        val videoId: String,
+        val fingerprint: String,
+        val startedAtMs: Long,
+        val partial: StateFlow<LibrarySearchResult?>,
+        val work: Deferred<Pair<LibraryQuery, LibrarySearchResult>?>,
+    )
+
+    /**
+     * The folders and the choices a search depends on: adding a folder or picking a file makes an
+     * earlier search of the same episode stale.
+     */
+    private fun fingerprint(): String = SubtitleLibraryStore.current().let { settings ->
+        "${settings.enabledFolders.map { it.id }}|${settings.picks.hashCode()}|${settings.links.hashCode()}"
+    }
 
     private var pending: Pending? = null
 
@@ -40,36 +57,43 @@ internal object SubtitleLibraryPrefetch {
     ) {
         if (!SubtitleLibraryPlatform.isSupported || type == "live" || videoId.isBlank()) return
         if (SubtitleLibraryStore.current().enabledFolders.isEmpty()) return
-        val current = pending
-        if (current != null && current.videoId == videoId && nowMs() - current.startedAtMs < VALID_MS) return
-        current?.work?.cancel()
+        if (running(videoId) != null) return
+        pending?.work?.cancel()
         val preferredLanguage = PlayerSettingsRepository.uiState.value.preferredSubtitleLanguage
-        pending = Pending(
-            videoId = videoId,
-            startedAtMs = nowMs(),
-            work = scope.async {
-                try {
-                    val query = buildLibraryQuery(type, videoId, parentMetaId, title, season, episode, isMovie, preferredLanguage)
-                    query to SubtitleLibraryPlatform.search(query)
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Exception) {
-                    InAppLogger.warn(TAG, "prefetch failed: ${error::class.simpleName}")
-                    null
-                }
-            },
-        )
+        launch(videoId) {
+            buildLibraryQuery(type, videoId, parentMetaId, title, season, episode, isMovie, preferredLanguage)
+        }
         InAppLogger.info(TAG, "prefetch started while the streams load")
     }
 
-    /** The prefetched result for [videoId] (waiting for it if still running); null when there is none. */
-    suspend fun take(videoId: String): Pair<LibraryQuery, LibrarySearchResult>? {
+    /** Starts a search for [videoId] (replacing any other) with the query [buildQuery] makes. */
+    fun launch(videoId: String, buildQuery: suspend () -> LibraryQuery): Pending {
+        pending?.work?.cancel()
+        val partial = MutableStateFlow<LibrarySearchResult?>(null)
+        return Pending(
+            videoId = videoId,
+            fingerprint = fingerprint(),
+            startedAtMs = nowMs(),
+            partial = partial,
+            work = scope.async {
+                try {
+                    val query = buildQuery()
+                    query to SubtitleLibraryPlatform.search(query) { partial.value = it }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    InAppLogger.warn(TAG, "search failed: ${error::class.simpleName}")
+                    null
+                }
+            },
+        ).also { pending = it }
+    }
+
+    /** The search for [videoId] that is still valid (running or recent, same folders and picks). */
+    fun running(videoId: String): Pending? {
         val current = pending ?: return null
         if (current.videoId != videoId || nowMs() - current.startedAtMs > VALID_MS) return null
-        return try {
-            current.work.await()
-        } catch (error: CancellationException) {
-            if (current.work.isCancelled) null else throw error
-        }
+        if (current.work.isCancelled || current.fingerprint != fingerprint()) return null
+        return current
     }
 }

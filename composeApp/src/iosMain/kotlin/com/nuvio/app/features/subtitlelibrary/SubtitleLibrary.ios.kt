@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 /** Not offered on iOS: the "My subtitle folders" section is hidden. */
 internal actual object SubtitleLibraryPlatform {
     actual val isSupported: Boolean = false
-    actual suspend fun search(query: LibraryQuery): LibrarySearchResult = LibrarySearchResult()
+    actual suspend fun search(query: LibraryQuery, onPartial: (LibrarySearchResult) -> Unit): LibrarySearchResult = LibrarySearchResult()
     actual suspend fun browse(root: SubtitleFolder, folderId: String?, folderPath: String): List<LibraryEntry> = emptyList()
     actual suspend fun preparePicked(
         root: SubtitleFolder,

@@ -20,7 +20,8 @@ import kotlin.random.Random
 
 internal actual object SubtitleLibraryPlatform {
     actual val isSupported: Boolean = true
-    actual suspend fun search(query: LibraryQuery): LibrarySearchResult = SubtitleLibraryService.search(query)
+    actual suspend fun search(query: LibraryQuery, onPartial: (LibrarySearchResult) -> Unit): LibrarySearchResult =
+        SubtitleLibraryService.search(query, onPartial)
     actual suspend fun browse(root: SubtitleFolder, folderId: String?, folderPath: String): List<LibraryEntry> =
         SubtitleLibraryService.browse(root, folderId, folderPath)
     actual suspend fun preparePicked(
