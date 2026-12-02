@@ -85,16 +85,29 @@ internal class CloudLibrarySource(
             val response = client.newCall(request).execute()
             if (response.isSuccessful) return@withContext response.body.byteStream()
             val code = response.code
+            // Google says why in the body ("rateLimitExceeded", "downloadQuotaExceeded"...): kept for the log.
+            val reason = runCatching { response.peekBody(4096).string() }.getOrNull()
+                ?.let { REASON.find(it)?.groupValues?.get(1) }
             response.close()
-            // An expired link: one more try with a fresh one.
-            if ((code == 403 || code == 401 || code == 410) && attempt == 0) {
-                attempt++
+            attempt++
+            // An expired link or a burst limit: a fresh link, and a short pause before trying again.
+            val retry = code == 401 || code == 403 || code == 410 || code == 429 || code >= 500
+            if (retry && attempt < MAX_ATTEMPTS) {
+                if (attempt > 1 || code == 429 || code >= 500 || reason?.contains("rate", ignoreCase = true) == true) {
+                    kotlinx.coroutines.delay(RETRY_DELAY_MS * attempt)
+                }
                 continue
             }
-            throw IOException("HTTP $code")
+            throw IOException("HTTP $code${reason?.let { " $it" }.orEmpty()}")
         }
         @Suppress("UNREACHABLE_CODE")
         throw IOException("unreachable")
+    }
+
+    private companion object {
+        const val MAX_ATTEMPTS = 3
+        const val RETRY_DELAY_MS = 1_500L
+        val REASON = Regex("\"reason\"\\s*:\\s*\"([A-Za-z]+)\"")
     }
 }
 

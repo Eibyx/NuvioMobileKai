@@ -15,6 +15,7 @@ import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -56,7 +57,17 @@ internal object SubtitleLibraryService {
     private var context: Context? = null
     private var diskCache: LibraryDiskCache? = null
     private var listingDir: File? = null
-    private val client by lazy { SharedOkHttpClient.base.newBuilder().followRedirects(true).followSslRedirects(true).build() }
+    private val client by lazy {
+        SharedOkHttpClient.base.newBuilder()
+            .followRedirects(true)
+            .followSslRedirects(true)
+            // A stalled cloud link must not keep the search waiting while the episode plays.
+            .callTimeout(FETCH_TIMEOUT_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
+            .build()
+    }
+
+    /** Cloud downloads at once, across subtitles and fonts: Drive answers a burst with 403. */
+    private val downloads = kotlinx.coroutines.sync.Semaphore(MAX_PARALLEL_DOWNLOADS)
 
     private const val LISTING_TTL_MS = 10 * 60 * 1000L
     private const val FORCED_RELIST_MIN_AGE_MS = 60 * 1000L
@@ -68,6 +79,8 @@ internal object SubtitleLibraryService {
     /** Fonts downloaded to find the used ones in one folder, at most. */
     private const val MAX_FONT_FETCH_BYTES = 80L * 1024 * 1024
     private const val FONT_FETCH_PARALLELISM = 4
+    private const val MAX_PARALLEL_DOWNLOADS = 3
+    private const val FETCH_TIMEOUT_SECONDS = 30L
 
     @Serializable
     private class CachedListing(val atEpochMs: Long, val entries: List<LibraryEntry>)
@@ -205,10 +218,20 @@ internal object SubtitleLibraryService {
                         InAppLogger.info(TAG, "${root.origin} ${candidates.size} subtitles for the episode after ${elapsed()} ms")
                         // Prepared together (each fetches its file and fonts), kept in the matcher's order:
                         // the plain subtitle before a forced/signs one.
+                        // One file that fails (a 403, a stalled link) does not cost the others.
                         subtitles += coroutineScope {
                             candidates.take(MAX_CANDIDATES_PER_ROOT).map { candidate ->
-                                async { prepare(source, candidate, query, picked = false, animeFolder = match.folder) }
-                            }.awaitAll()
+                                async {
+                                    try {
+                                        prepare(source, candidate, query, picked = false, animeFolder = match.folder)
+                                    } catch (error: CancellationException) {
+                                        throw error
+                                    } catch (error: Exception) {
+                                        InAppLogger.warn(TAG, "${root.origin} subtitle not downloaded: ${error::class.java.simpleName} ${LibraryRedaction.text(error.message)}")
+                                        null
+                                    }
+                                }
+                            }.awaitAll().filterNotNull()
                         }
                     }
                     is AnimeFolderMatch.Ambiguous -> needsLink += root
@@ -360,6 +383,7 @@ internal object SubtitleLibraryService {
         val files = mutableMapOf<String, File>()
         val readFaces = mutableListOf<FontFaceNames>()
         var fetched = 0L
+        val fontErrors = java.util.concurrent.atomic.AtomicInteger()
         // Fetched a few at a time: a cloud font needs its own download link and request.
         var index = 0
         while (index < ordered.size) {
@@ -388,7 +412,13 @@ internal object SubtitleLibraryService {
                 batch.map { entry ->
                     async {
                         entry to runCatching { fetch(source, entry, limits.maxFileBytes) }
-                            .getOrElse { if (it is CancellationException) throw it; null }
+                            .getOrElse {
+                                if (it is CancellationException) throw it
+                                if (fontErrors.incrementAndGet() == 1) {
+                                    InAppLogger.warn(TAG, "${source.folder.origin} font not downloaded: ${it::class.java.simpleName} ${LibraryRedaction.text(it.message)}")
+                                }
+                                null
+                            }
                     }
                 }.awaitAll()
             }
@@ -406,6 +436,7 @@ internal object SubtitleLibraryService {
                 candidates += FontCandidate(file.name, entry.name, file.length(), faces.ifEmpty { null })
             }
         }
+        if (fontErrors.get() > 0) InAppLogger.info(TAG, "${source.folder.origin} ${fontErrors.get()} of ${fontEntries.size} fonts not downloaded")
         val plan = FontSelection.plan(used, candidates, limits)
         return plan.selected.mapNotNull { selected -> files[selected.key]?.let { LibraryFont(selected.fileName, it.absolutePath) } } to plan.missing
     }
@@ -416,9 +447,12 @@ internal object SubtitleLibraryService {
         val key = diskCache.keyFor("${source.folder.id}|${entry.id}", entry.sizeBytes, entry.modifiedEpochMs, entry.name)
         diskCache.get(source.folder.origin, key)?.let { return it }
         if (entry.sizeBytes > maxBytes) throw IOException("file too large")
-        return withContext(Dispatchers.IO) {
-            source.open(entry).use { input ->
-                diskCache.put(source.folder.origin, key) { output -> copyCapped(input, output, maxBytes) }
+        return downloads.withPermit {
+            diskCache.get(source.folder.origin, key)?.let { return@withPermit it }
+            withContext(Dispatchers.IO) {
+                source.open(entry).use { input ->
+                    diskCache.put(source.folder.origin, key) { output -> copyCapped(input, output, maxBytes) }
+                }
             }
         }
     }
