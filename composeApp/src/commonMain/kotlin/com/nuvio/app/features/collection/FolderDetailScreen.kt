@@ -95,6 +95,10 @@ fun FolderDetailScreen(
     val coverImageUrl = folder?.heroBackdropUrl?.takeIf { it.isNotBlank() }
         ?: folder?.coverImageUrl?.takeIf { it.isNotBlank() }
     val titleLogoUrl = folder?.titleLogoUrl?.takeIf { it.isNotBlank() }
+    var logoFailed by remember(titleLogoUrl) { mutableStateOf(false) }
+    // With its logo over its backdrop the folder needs no title row: the header stays put,
+    // with only a back button over it, while the list scrolls under it.
+    val logoHeader = coverImageUrl != null && titleLogoUrl != null && !logoFailed
     val density = LocalDensity.current
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val maxHeroHeightPx = with(density) { FolderCoverHeight.toPx() }
@@ -102,10 +106,10 @@ fun FolderDetailScreen(
         mutableFloatStateOf(if (coverImageUrl != null) maxHeroHeightPx else 0f)
     }
 
-    val heroScrollConnection = remember(coverImageUrl, maxHeroHeightPx) {
+    val heroScrollConnection = remember(coverImageUrl, maxHeroHeightPx, logoHeader) {
         object : NestedScrollConnection {
             fun consumeHeroDelta(deltaY: Float): Float {
-                if (coverImageUrl == null || deltaY == 0f) return 0f
+                if (coverImageUrl == null || deltaY == 0f || logoHeader) return 0f
                 val previousHeight = heroHeightPx
                 val nextHeight = (previousHeight + deltaY).coerceIn(0f, maxHeroHeightPx)
                 heroHeightPx = nextHeight
@@ -141,16 +145,39 @@ fun FolderDetailScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        if (coverImageUrl != null && heroHeight > 0.dp) {
+        if (logoHeader) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                FolderCoverImage(
+                    imageUrl = coverImageUrl!!,
+                    title = folder?.title.orEmpty(),
+                    logoUrl = titleLogoUrl,
+                    onLogoError = { logoFailed = true },
+                    modifier = Modifier.height(FolderCoverHeight),
+                )
+                if (!useNativeNavigation) {
+                    com.nuvio.app.core.ui.NuvioBackButton(
+                        onClick = onBack,
+                        modifier = Modifier
+                            .padding(start = 12.dp, top = statusBarTop + 8.dp)
+                            .size(40.dp),
+                        containerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.45f),
+                        contentColor = MaterialTheme.colorScheme.onBackground,
+                    )
+                }
+            }
+        } else if (coverImageUrl != null && heroHeight > 0.dp) {
             FolderCoverImage(
                 imageUrl = coverImageUrl,
                 title = folder?.title.orEmpty(),
                 logoUrl = titleLogoUrl,
+                onLogoError = { logoFailed = true },
                 modifier = Modifier.height(heroHeight),
             )
         }
 
-        if (useNativeNavigation) {
+        if (logoHeader) {
+            // Nothing between the header and the tabs.
+        } else if (useNativeNavigation) {
             val nativeBarSpace = maxOf(statusBarTop, platformPhysicalTopInset() + NativeNavigationBarHeight) *
                 if (coverImageUrl != null) heroCollapseFraction else 1f
             if (nativeBarSpace > 0.dp) Spacer(modifier = Modifier.height(nativeBarSpace))
@@ -212,6 +239,7 @@ private fun FolderCoverImage(
     imageUrl: String,
     title: String,
     logoUrl: String?,
+    onLogoError: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var logoFailed by remember(logoUrl) { mutableStateOf(false) }
@@ -245,7 +273,10 @@ private fun FolderCoverImage(
                     .fillMaxWidth(0.62f)
                     .height(72.dp),
                 contentScale = ContentScale.Fit,
-                onError = { logoFailed = true },
+                onError = {
+                    logoFailed = true
+                    onLogoError()
+                },
             )
         }
     }
