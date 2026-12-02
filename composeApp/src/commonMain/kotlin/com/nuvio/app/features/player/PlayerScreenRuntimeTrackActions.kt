@@ -138,7 +138,11 @@ internal fun PlayerScreenRuntime.restorePersistedTrackPreferenceIfNeeded(): Bool
             isUserExplicitSubtitleSelection = true
         }
         PersistedSubtitleSelectionType.INTERNAL -> {
-            if (subtitleTracks.isNotEmpty()) {
+            if (selectedAddonSubtitle?.isLibrarySubtitle == true) {
+                // A subtitle of the user's own folders for this episode wins over the file's track
+                // remembered for the title.
+                InAppLogger.info(SubtitleSelectionLogTag, "folder subtitle kept over the remembered built-in track")
+            } else if (subtitleTracks.isNotEmpty()) {
                 val restoredSubtitleIndex = findPersistedSubtitleTrackIndex(subtitleTracks, preference)
                 if (restoredSubtitleIndex >= 0) {
                     if (useCustomSubtitles) {

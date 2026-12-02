@@ -2493,6 +2493,9 @@ private class NuvioLibmpvView(
     /** mpv has opened the current file and read its tracks. */
     @Volatile
     private var fileLoaded = false
+    /** A folder subtitle chosen before mpv opened the file: `loadfile` would drop it, so it waits. */
+    @Volatile
+    private var pendingLibrarySubtitle: String? = null
     @Volatile
     private var latestAudioTracks: List<LibmpvTrack> = emptyList()
     @Volatile
@@ -2717,6 +2720,11 @@ private class NuvioLibmpvView(
                 val flag = if (index == 0) "auto" else "cached"
                 mpv.command("sub-add", subtitle.url.toMpvSource(), flag, subtitle.name ?: subtitle.language, subtitle.language)
             }
+        }
+        pendingLibrarySubtitle?.let { url ->
+            pendingLibrarySubtitle = null
+            InAppLogger.info("MPV/Android", "file loaded: adding the folder subtitle chosen at startup")
+            addLibrarySubtitle(url)
         }
     }
 
@@ -3356,6 +3364,8 @@ private class NuvioLibmpvView(
 
             override fun selectSubtitleTrack(index: Int) {
                 InAppLogger.info("MPV/Android", "select subtitle track index=$index")
+                // Another choice replaces a folder subtitle still waiting for the file.
+                pendingLibrarySubtitle = null
                 if (index < 0) {
                     executeMpv { mpv.setPropertyString("sid", "no") }
                 } else {
@@ -3384,6 +3394,7 @@ private class NuvioLibmpvView(
 
             override fun clearExternalSubtitle() {
                 InAppLogger.info("MPV/Android", "clear external subtitle")
+                pendingLibrarySubtitle = null
                 executeMpv { mpv.setPropertyString("sid", "no") }
             }
 
@@ -3529,6 +3540,12 @@ private class NuvioLibmpvView(
     private fun addLibrarySubtitle(url: String) {
         val path = url.removePrefix("file://")
         executeMpv {
+            if (!fileLoaded) {
+                // Added now, the file's own `loadfile` would remove it: added once mpv has the file.
+                pendingLibrarySubtitle = url
+                InAppLogger.info("MPV/Android", "folder subtitle waits for the file to load")
+                return@executeMpv
+            }
             MpvLibraryFonts.prepare(context, url)
             val existing = mpv.getPropertyNode("track-list")?.asArray()?.toList().orEmpty()
                 .firstOrNull { node -> node.nodeString("type") == "sub" && node.nodeString("external-filename") == path }
