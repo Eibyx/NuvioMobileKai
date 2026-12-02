@@ -192,6 +192,10 @@ internal fun PlayerScreenRuntime.tryAutoSelectLibrarySubtitle(primaryTarget: Str
             library.firstOrNull { SubtitleLanguageMatching.matchesLanguageCode(it.language, target) }
                 ?: library.firstOrNull { baseLanguage(it.language) != null && baseLanguage(it.language) == baseLanguage(target) }
         }
+        // A subtitle in the user's own folder for this episode is what they want, whatever its language
+        // (an English one for an anime they keep in English): the full one before a forced one.
+        ?: library.takeIf { primaryTarget != null }
+            ?.firstOrNull { !com.nuvio.app.features.subtitlelibrary.LibraryMatcher.isForcedName(it.display) }
         ?: return false
     val controller = playerController ?: return false
     preferredSubtitleSelectionApplied = true
@@ -303,10 +307,11 @@ private fun PlayerScreenRuntime.loadSubtitleLibraryBrowser(state: SubtitleLibrar
 private fun PlayerScreenRuntime.pickLibraryFile(state: SubtitleLibraryBrowserState, file: LibraryEntry) {
     val root = state.root ?: return
     val folder = state.stack.lastOrNull() ?: LibraryEntry(root.folderId, root.displayName, true, path = root.folderPath)
-    val query = libraryQuery ?: return
     libraryBrowser = state.copy(busy = true)
     scope.launch {
         try {
+            // The automatic search may still be running: the pick doesn't wait for it.
+            val query = libraryQuery ?: buildLibraryQuery().also { libraryQuery = it }
             val prepared = SubtitleLibraryPlatform.preparePicked(root, folder, file, query)
             libraryBrowser = null
             val current = libraryResult ?: LibrarySearchResult()

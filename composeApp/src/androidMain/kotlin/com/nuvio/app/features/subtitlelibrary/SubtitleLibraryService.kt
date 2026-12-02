@@ -149,6 +149,8 @@ internal object SubtitleLibraryService {
         val settings = SubtitleLibraryStore.current()
         val roots = settings.enabledFolders
         if (roots.isEmpty() || query.episode == null && query.titles.isEmpty()) return@withContext LibrarySearchResult()
+        val started = System.nanoTime()
+        fun elapsed() = (System.nanoTime() - started) / 1_000_000
         val subtitles = mutableListOf<PreparedLibrarySubtitle>()
         val unavailable = mutableListOf<Pair<SubtitleFolder, LibraryUnavailable>>()
         val needsLink = mutableListOf<SubtitleFolder>()
@@ -190,6 +192,7 @@ internal object SubtitleLibraryService {
                 }
                 when (match) {
                     is AnimeFolderMatch.Found -> {
+                        InAppLogger.info(TAG, "${root.origin} anime folder found${if (match.linked) " (linked)" else ""} after ${elapsed()} ms")
                         animeFolders[root.id] = match.folder
                         fun episodeCandidates(files: List<EpisodeSubtitle>) =
                             LibraryMatcher.episodeSubtitles(files, query.season, query.episode, query.absoluteEpisode)
@@ -199,6 +202,7 @@ internal object SubtitleLibraryService {
                             candidates = episodeCandidates(episodeTree(source, match.folder, root, force = true))
                             InAppLogger.info(TAG, "${root.origin} episode not in the cached listing; read again: ${candidates.size} found")
                         }
+                        InAppLogger.info(TAG, "${root.origin} ${candidates.size} subtitles for the episode after ${elapsed()} ms")
                         // Prepared together (each fetches its file and fonts), kept in the matcher's order:
                         // the plain subtitle before a forced/signs one.
                         subtitles += coroutineScope {
@@ -220,7 +224,7 @@ internal object SubtitleLibraryService {
                 unavailable += root to LibraryUnavailable.FAILED
             }
         }
-        InAppLogger.info(TAG, "search found ${subtitles.size} subtitles; unavailable=${unavailable.size} needsLink=${needsLink.size}")
+        InAppLogger.info(TAG, "search found ${subtitles.size} subtitles in ${elapsed()} ms; unavailable=${unavailable.size} needsLink=${needsLink.size}")
         LibrarySearchResult(subtitles, unavailable, needsLink, animeFolders)
     }
 

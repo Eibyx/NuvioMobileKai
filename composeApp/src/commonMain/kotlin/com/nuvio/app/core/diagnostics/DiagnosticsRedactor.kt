@@ -53,6 +53,7 @@ object DiagnosticsRedactor {
     /** Path segments that carry keys: `realdebrid=KEY|sort=..`, long base64 or hex blobs. */
     private val configSegment = Regex("""(?i)(?:^|[|,])[a-z_]*(?:debrid|torbox|premiumize|offcloud|putio|key|token)[a-z_]*=""")
     private val opaqueSegment = Regex("""^[A-Za-z0-9_\-=+%.~]{32,}$""")
+    private val base64Json = Regex("""^eyJ[A-Za-z0-9_\-=+%]{8,}$""")
 
     /** Long mixed letter/digit tokens that are not inside a URL or a stack frame. */
     private val bareToken = Regex("""(?<![A-Za-z0-9_./$-])(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{32,}(?![A-Za-z0-9_.-])""")
@@ -100,7 +101,10 @@ object DiagnosticsRedactor {
             .joinToString("/") { segment ->
                 when {
                     segment.isEmpty() || segment == PLACEHOLDER -> segment
-                    opaqueSegment.matches(segment) -> PLACEHOLDER
+                    // A log line cuts long links with "…": the cut segment still counts.
+                    opaqueSegment.matches(segment.removeSuffix("…")) -> PLACEHOLDER
+                    // Base64 JSON (an addon's settings, often with a debrid key), even short or cut.
+                    base64Json.matches(segment.removeSuffix("…")) -> PLACEHOLDER
                     configSegment.containsMatchIn(segment) -> PLACEHOLDER
                     else -> segment
                 }
