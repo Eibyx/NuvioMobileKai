@@ -45,6 +45,16 @@ internal object LibraryMatcher {
         """(?<![A-Za-z0-9])((?i:ncop|nced|creditless|menu|preview|trailer|teaser)|PV|CM)(?=\d|[^A-Za-z0-9]|$)""",
     )
 
+    private val SEASON_WORDS = Regex("""(?i)\b(season|temporada|part|parte|cour)\s*\d+\b|\bs\d{1,2}\b|\b\d+(st|nd|rd|th)\s+season\b""")
+
+    private val COMMON_WORDS = setOf(
+        "season", "temporada", "part", "parte", "movie", "film", "pelicula", "anime", "series", "serie",
+        "the", "and", "with", "from", "world", "another", "story", "girl", "girls", "boy", "love",
+        "academy", "school", "special", "ultimate", "complete", "edition", "kimi", "boku", "watashi",
+    )
+
+    private fun isTellingWord(word: String): Boolean = word.length >= 6 && word !in COMMON_WORDS && !word.all(Char::isDigit)
+
     fun isSubtitleName(name: String): Boolean = name.substringAfterLast('.', "").lowercase() in SUBTITLE_EXTENSIONS
 
     fun isAssName(name: String): Boolean = name.substringAfterLast('.', "").lowercase() in setOf("ass", "ssa")
@@ -70,6 +80,36 @@ internal object LibraryMatcher {
                 CloudReleaseParser.parse(folder.name).title.titleKey(),
             )
             folderKeys.any { folderKey -> keys.any { it.matches(folderKey) } }
+        }
+        if (matched.isEmpty()) {
+            // Folder names often add a season or more words than the catalogue's title
+            // ("Title Season 2", "Title - Subtitle [BD]"): the title inside the name still counts.
+            val titleCompacts = keys.map { it.compact }.filter { it.length >= 5 }
+            val loose = candidates.filter { folder ->
+                val compact = SEASON_WORDS.replace(CloudReleaseParser.parse(folder.name).title, " ").titleKey()?.compact
+                    ?: return@filter false
+                compact.length >= 5 && titleCompacts.any { title -> compact.startsWith(title) || title.startsWith(compact) }
+            }
+            if (loose.size == 1) return AnimeFolderMatch.Found(loose.single(), linked = false)
+            if (loose.isEmpty()) {
+                // A romaji folder for an English title ("Tongari Boushi no Atelier" for "Witch Hat
+                // Atelier", "Sousou no Frieren" for "Frieren: Beyond Journey's End"): a long, telling
+                // word they share, when only one folder has it.
+                val titleWords = keys.flatMap { it.tokens }.filter(::isTellingWord).toSet()
+                val sharing = candidates.filter { folder ->
+                    val words = CloudReleaseParser.parse(folder.name).title.titleKey()?.tokens.orEmpty()
+                    words.any { it in titleWords && isTellingWord(it) }
+                }
+                if (sharing.size == 1) return AnimeFolderMatch.Found(sharing.single(), linked = false)
+            }
+            if (loose.size > 1) {
+                // The closest in length to a title wins; a tie is left to the user.
+                val best = loose.groupBy { folder ->
+                    val compact = folder.name.titleKey()?.compact.orEmpty()
+                    titleCompacts.minOf { kotlin.math.abs(it.length - compact.length) }
+                }.minBy { it.key }.value
+                return if (best.size == 1) AnimeFolderMatch.Found(best.single(), linked = false) else AnimeFolderMatch.Ambiguous(loose)
+            }
         }
         return when (matched.size) {
             0 -> AnimeFolderMatch.None
@@ -117,8 +157,13 @@ internal object LibraryMatcher {
                 fileSeason == null && absoluteEpisode != null -> fileEpisode == absoluteEpisode
                 else -> false
             }
-        }.sortedWith(compareBy({ it.subfolders.size }, { it.file.name.lowercase() }))
+        }.sortedWith(compareBy({ isForcedName(it.file.name) }, { it.subfolders.size }, { it.file.name.lowercase() }))
     }
+
+    private val FORCED = Regex("""(?i)(?<![a-z])(forced|forzados?|forzadas?|signs?(?:[ ._&-]*songs?)?|carteles|songs only)(?![a-z])""")
+
+    /** A forced, signs-only or songs-only subtitle: chosen only when there is no full one. */
+    fun isForcedName(name: String): Boolean = FORCED.containsMatchIn(name.substringBeforeLast('.'))
 
     /** A language code from tags in the file name (`.es.ass`, `[Spanish]`, `Español`), or null. */
     fun languageOf(fileName: String): String? {

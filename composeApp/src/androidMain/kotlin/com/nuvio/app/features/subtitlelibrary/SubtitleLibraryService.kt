@@ -183,8 +183,13 @@ internal object SubtitleLibraryService {
                             candidates = episodeCandidates(episodeTree(source, match.folder, root, force = true))
                             InAppLogger.info(TAG, "${root.origin} episode not in the cached listing; read again: ${candidates.size} found")
                         }
-                        candidates.take(MAX_CANDIDATES_PER_ROOT)
-                            .forEach { candidate -> subtitles += prepare(source, candidate, query, picked = false) }
+                        // Prepared together (each fetches its file and fonts), kept in the matcher's order:
+                        // the plain subtitle before a forced/signs one.
+                        subtitles += coroutineScope {
+                            candidates.take(MAX_CANDIDATES_PER_ROOT).map { candidate ->
+                                async { prepare(source, candidate, query, picked = false, animeFolder = match.folder) }
+                            }.awaitAll()
+                        }
                     }
                     is AnimeFolderMatch.Ambiguous -> needsLink += root
                     AnimeFolderMatch.None -> needsLink += root
@@ -251,6 +256,7 @@ internal object SubtitleLibraryService {
         candidate: EpisodeSubtitle,
         query: LibraryQuery,
         picked: Boolean,
+        animeFolder: LibraryEntry? = null,
     ): PreparedLibrarySubtitle {
         val root = source.folder
         val original = fetch(source, candidate.file, MAX_SUBTITLE_BYTES)
@@ -266,7 +272,7 @@ internal object SubtitleLibraryService {
             scriptLanguage = AssFontNames.scriptLanguage(script)
             val used = AssFontNames.usedFontNames(script)
             if (used.isNotEmpty()) {
-                val plan = fontsFor(source, candidate.folder, used)
+                val plan = fontsFor(source, fontFolders(source, candidate.folder, animeFolder), used)
                 fonts = plan.first
                 missing = plan.second
             }
@@ -293,14 +299,39 @@ internal object SubtitleLibraryService {
     }
 
     /** Fonts of the subtitle's own folder (and its Fonts/Fuentes/Attachments folder) that the script uses. */
-    private suspend fun fontsFor(source: LibrarySource, folder: LibraryEntry, used: Set<String>): Pair<List<LibraryFont>, Set<String>> {
-        val siblings = runCatching { list(source, folder.id, folder.path) }
-            .getOrElse { if (it is CancellationException) throw it; emptyList() }
-        val fontEntries = siblings.filter { !it.isFolder && SfntNames.isFontName(it.name) } +
-            siblings.filter { it.isFolder && LibraryMatcher.isFontFolder(it.name) }.flatMap { sub ->
-                runCatching { list(source, sub.id, sub.path) }.getOrElse { if (it is CancellationException) throw it; emptyList() }
-                    .filter { !it.isFolder && SfntNames.isFontName(it.name) }
+    /**
+     * Where a subtitle's fonts may be: its own folder, then each folder above it up to the anime's
+     * folder (a season folder's subtitles often share the anime folder's Fonts).
+     */
+    private fun fontFolders(source: LibrarySource, folder: LibraryEntry, animeFolder: LibraryEntry?): List<LibraryEntry> {
+        val folders = mutableListOf(folder)
+        val root = source.folder
+        if (root.originKind == SubtitleOrigin.TERABOX && folder.path.isNotBlank()) {
+            // TeraBox names folders by their path: walk up to the subtitle folder chosen in Settings.
+            val stop = root.folderPath.trimEnd('/')
+            var path = folder.path.trimEnd('/')
+            while (path.contains('/') && path.length > stop.length && path.startsWith(stop)) {
+                path = path.substringBeforeLast('/')
+                if (path.length < stop.length) break
+                folders += LibraryEntry(path.ifEmpty { "/" }, "", true, path = path.ifEmpty { "/" })
+                if (path == stop) break
             }
+        } else if (animeFolder != null) {
+            folders += animeFolder
+        }
+        return folders.distinctBy { it.id }
+    }
+
+    private suspend fun fontsFor(source: LibrarySource, folders: List<LibraryEntry>, used: Set<String>): Pair<List<LibraryFont>, Set<String>> {
+        val fontEntries = folders.flatMap { folder ->
+            val siblings = runCatching { list(source, folder.id, folder.path) }
+                .getOrElse { if (it is CancellationException) throw it; emptyList() }
+            siblings.filter { !it.isFolder && SfntNames.isFontName(it.name) } +
+                siblings.filter { it.isFolder && LibraryMatcher.isFontFolder(it.name) }.flatMap { sub ->
+                    runCatching { list(source, sub.id, sub.path) }.getOrElse { if (it is CancellationException) throw it; emptyList() }
+                        .filter { !it.isFolder && SfntNames.isFontName(it.name) }
+                }
+        }.distinctBy { it.name }
         if (fontEntries.isEmpty()) return emptyList<LibraryFont>() to used
         val limits = FontLimits()
         val byName = fontEntries.associateBy { it.name }
