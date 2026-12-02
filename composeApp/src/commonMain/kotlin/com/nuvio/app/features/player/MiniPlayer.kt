@@ -155,11 +155,7 @@ internal fun PlayerScreenRuntime.BindMiniPlayerEffects(presentation: Boolean?) {
     }
     // Back closes the player like the top bar arrow; only the minimize button hands off to the mini player.
     PlatformBackHandler(enabled = presentation == false) {
-        if (!handOffToMiniPlayer()) {
-            flushWatchProgress()
-            playerController?.releaseForExit()
-        }
-        args.onBack()
+        exitPlayer()
     }
 }
 
