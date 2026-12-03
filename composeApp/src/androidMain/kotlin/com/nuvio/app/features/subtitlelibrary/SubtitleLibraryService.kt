@@ -112,7 +112,9 @@ internal object SubtitleLibraryService {
         val now = System.currentTimeMillis()
         // force re-reads a listing older than a minute; a fresher one is as good as a new read.
         val maxAge = if (force) FORCED_RELIST_MIN_AGE_MS else LISTING_TTL_MS
-        run {
+        // The phone's own folders are read in milliseconds: always fresh, so a file just replaced
+        // (a new copy of a subtitle, fonts just added) is what gets used.
+        if (source.folder.originKind != SubtitleOrigin.LOCAL) run {
             synchronized(lock) { listings[key] }?.takeIf { now - it.atEpochMs < maxAge }?.let { return it.entries }
             readListing(key)?.takeIf { now - it.atEpochMs < maxAge }?.let { cached ->
                 synchronized(lock) { listings[key] = cached }

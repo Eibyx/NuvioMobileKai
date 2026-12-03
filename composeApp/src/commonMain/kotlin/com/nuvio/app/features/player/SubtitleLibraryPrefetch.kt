@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.StateFlow
 internal object SubtitleLibraryPrefetch {
     private const val TAG = "Subtitles/Folders"
     private const val VALID_MS = 10 * 60 * 1000L
+    /** Opening the streams again after this long searches again. */
+    private const val RESTART_AFTER_MS = 30 * 1000L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /** A search under way or done: [partial] has the subtitles found so far, folder by folder. */
@@ -57,7 +59,8 @@ internal object SubtitleLibraryPrefetch {
     ) {
         if (!SubtitleLibraryPlatform.isSupported || type == "live" || videoId.isBlank()) return
         if (SubtitleLibraryStore.current().enabledFolders.isEmpty()) return
-        if (running(videoId) != null) return
+        // Only a search started moments ago is reused: files may have changed since an older one.
+        running(videoId)?.takeIf { nowMs() - it.startedAtMs < RESTART_AFTER_MS }?.let { return }
         pending?.work?.cancel()
         val preferredLanguage = PlayerSettingsRepository.uiState.value.preferredSubtitleLanguage
         launch(videoId) {
