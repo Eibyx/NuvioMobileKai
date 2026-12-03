@@ -347,6 +347,10 @@ internal object SubtitleLibraryService {
         val root = source.folder
         val original = fetch(source, candidate.file, MAX_SUBTITLE_BYTES)
         val bytes = original.readBytes()
+        notASubtitle(bytes)?.let { kind ->
+            // A compressed or binary file named .ass/.srt: the player cannot open it.
+            throw IOException("${candidate.file.name.substringAfterLast('.')} file is really $kind")
+        }
         val isAss = LibraryMatcher.isAssName(candidate.file.name)
         // Text parsers (ExoPlayer) expect UTF-8; mpv reads either. One UTF-8 copy serves both.
         val file = if (AssFontNames.isUtf16(bytes)) utf8Copy(original, AssFontNames.decode(bytes)) else original
@@ -370,6 +374,20 @@ internal object SubtitleLibraryService {
             ?: "und"
         InAppLogger.info(TAG, "prepared a ${root.origin} subtitle (${fonts.size} fonts, ${missing.size} missing)")
         return PreparedLibrarySubtitle(root, candidate.file.name, candidate.file.id, language, file.absolutePath, isAss, fonts, missing, picked)
+    }
+
+    /** What a file that is not subtitle text really is (an archive, a video...), from its first bytes. */
+    private fun notASubtitle(bytes: ByteArray): String? {
+        fun startsWith(vararg magic: Int) = bytes.size >= magic.size && magic.indices.all { bytes[it] == magic[it].toByte() }
+        return when {
+            bytes.isEmpty() -> "empty"
+            startsWith(0x50, 0x4B, 0x03, 0x04) -> "a zip archive"
+            startsWith(0x52, 0x61, 0x72, 0x21) -> "a rar archive"
+            startsWith(0x37, 0x7A, 0xBC, 0xAF) -> "a 7z archive"
+            startsWith(0x1F, 0x8B) -> "a gzip archive"
+            startsWith(0x1A, 0x45, 0xDF, 0xA3) -> "a Matroska video"
+            else -> null
+        }
     }
 
     private fun utf8Copy(original: File, text: String): File {
@@ -402,8 +420,10 @@ internal object SubtitleLibraryService {
                 folders += LibraryEntry(path.ifEmpty { "/" }, "", true, path = path.ifEmpty { "/" })
                 if (path == stop) break
             }
-        } else if (animeFolder != null) {
-            folders += animeFolder
+        } else {
+            if (animeFolder != null) folders += animeFolder
+            // A Fonts folder shared by every anime, next to their folders.
+            folders += LibraryEntry(source.rootId, "", true, path = root.folderPath)
         }
         return folders.distinctBy { it.id }
     }
@@ -418,6 +438,7 @@ internal object SubtitleLibraryService {
                         .filter { !it.isFolder && SfntNames.isFontName(it.name) }
                 }
         }.distinctBy { it.name }
+        InAppLogger.info(TAG, "${source.folder.origin} ${fontEntries.size} font files in ${folders.size} folders for ${used.size} fonts used")
         if (fontEntries.isEmpty()) return emptyList<LibraryFont>() to used
         val limits = FontLimits()
         val byName = fontEntries.associateBy { it.name }

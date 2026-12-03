@@ -59,7 +59,13 @@ internal object LibraryMatcher {
 
     fun isAssName(name: String): Boolean = name.substringAfterLast('.', "").lowercase() in setOf("ass", "ssa")
 
-    fun isFontFolder(name: String): Boolean = name.trim().lowercase() in FONT_FOLDER_NAMES
+    /** `Fonts`, `Fuentes`, `Attachments`, and names that contain them (`[Group] Fonts`, `Fonts S2`). */
+    fun isFontFolder(name: String): Boolean {
+        val lower = name.trim().lowercase()
+        return lower in FONT_FOLDER_NAMES || FONT_FOLDER_WORD.containsMatchIn(lower)
+    }
+
+    private val FONT_FOLDER_WORD = Regex("""(?<![a-z])(fonts?|fuentes?|attachments?|tipograf[ií]as?)(?![a-z])""")
 
     fun isExtra(stem: String): Boolean = EXTRA_TOKEN.containsMatchIn(stem)
 
