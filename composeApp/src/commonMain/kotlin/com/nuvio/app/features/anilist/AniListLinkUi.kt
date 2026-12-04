@@ -78,10 +78,16 @@ import nuvio.composeapp.generated.resources.anilist_link_season
 import nuvio.composeapp.generated.resources.anilist_link_title
 import org.jetbrains.compose.resources.stringResource
 
+/** "Animation" as TMDB names it in the languages the app is used in, and "Anime". */
+private val ANIMATION_GENRES = setOf(
+    "anime", "animation", "animación", "animacion", "animação", "animacao", "animazione",
+    "animatie", "animacja", "animasyon", "animace", "アニメ", "アニメーション", "动画", "動畫", "애니메이션",
+)
+
 /** True for titles AniList could track: animation, anime ids, or a title the AniList list already maps. */
 fun MetaDetails.isAniListCandidate(): Boolean =
     parseAnimeIdRef(id) != null ||
-        genres.any { it.equals("Anime", ignoreCase = true) || it.equals("Animation", ignoreCase = true) } ||
+        genres.any { it.trim().lowercase() in ANIMATION_GENRES } ||
         AniListTracker.knownMediaTitle(id) != null
 
 /** The season the link applies to when the page opens: the only one, else the first regular season. */
