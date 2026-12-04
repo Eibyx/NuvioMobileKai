@@ -880,6 +880,36 @@ object TmdbMetadataService {
         )
     }
 
+    /** TMDB's id, names (localized, original, English, alternative) and year for an IMDb or tmdb: id. */
+    internal data class TmdbIdentity(val tmdbId: String, val names: List<String>, val year: Int?)
+
+    internal suspend fun identityFor(type: String, id: String, settings: TmdbSettings): TmdbIdentity? {
+        if (!settings.enabled) return null
+        val tmdbType = normalizeMetaType(type)
+        val tmdbId = TmdbService.ensureTmdbId(id, tmdbType) ?: return null
+        val numericId = tmdbId.toIntOrNull() ?: return null
+        return coroutineScope {
+            val enrichment = async { fetchEnrichment(tmdbId, tmdbType, settings.language, settings) }
+            val english = async {
+                fetch<TmdbDetailsResponse>(endpoint = "$tmdbType/$numericId", query = mapOf("language" to "en-US"))
+            }
+            val alternatives = async {
+                fetch<TmdbAlternativeTitlesResponse>(endpoint = "$tmdbType/$numericId/alternative_titles")
+            }
+            val details = enrichment.await()
+            val englishDetails = english.await()
+            val names = buildList {
+                details?.localizedTitle?.let(::add)
+                details?.originalTitle?.let(::add)
+                englishDetails?.let { listOfNotNull(it.title, it.name, it.originalTitle, it.originalName).forEach(::add) }
+                alternatives.await()?.let { alt -> (alt.results + alt.titles).mapNotNull { it.title }.forEach(::add) }
+            }.map(String::trim).filter(String::isNotBlank).distinct()
+            val year = (details?.releaseInfo ?: englishDetails?.let { it.firstAirDate ?: it.releaseDate })
+                ?.let { Regex("""(19|20)\d{2}""").find(it)?.value?.toIntOrNull() }
+            TmdbIdentity(tmdbId, names, year)
+        }
+    }
+
     suspend fun prefetchEnrichment(
         type: String,
         id: String,
@@ -2088,6 +2118,15 @@ private data class Quadruple<A, B, C, D>(
     val second: B,
     val third: C,
     val fourth: D,
+)
+
+@Serializable
+private data class TmdbAlternativeTitle(val title: String? = null)
+
+@Serializable
+private data class TmdbAlternativeTitlesResponse(
+    val results: List<TmdbAlternativeTitle> = emptyList(),
+    val titles: List<TmdbAlternativeTitle> = emptyList(),
 )
 
 @Serializable

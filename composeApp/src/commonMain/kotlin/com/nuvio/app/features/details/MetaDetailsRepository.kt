@@ -479,13 +479,46 @@ object MetaDetailsRepository {
             break
         }
         attempts.forEach { it.cancel() }
-        val (manifest, meta) = selected ?: run {
+        val (manifest, addonMeta) = selected ?: run {
             tmdbWarmup.cancel()
             return@coroutineScope null
         }
+        val meta = checkedIdentity(manifest, type, id, addonMeta)
         val enriched = enrichFetchedMeta(manifest, meta, id, includeMdbList = false, tmdbWarmup = tmdbWarmup)
         tmdbWarmup.cancel()
         enriched
+    }
+
+    /**
+     * An add-on can answer an IMDb id with another title (AIOMetadata's anime mapping sent
+     * Heroines Run the Show for Saint Seiya: The Lost Canvas). When TMDB clearly names a different
+     * show for the id, the same add-on is asked again by TMDB id; its answer is kept only if it matches.
+     */
+    private suspend fun checkedIdentity(manifest: AddonManifest, type: String, id: String, meta: MetaDetails): MetaDetails {
+        if (!id.startsWith("tt", ignoreCase = true)) return meta
+        val identity = runCatching {
+            withTimeoutOrNull(TMDB_ENRICH_TIMEOUT_MS) {
+                TmdbMetadataService.identityFor(type, id, TmdbSettingsRepository.snapshot())
+            }
+        }.onFailure { if (it is CancellationException) throw it }.getOrNull() ?: return meta
+        fun differs(candidate: MetaDetails) = MetaIdentityCheck.isDifferentTitle(
+            addonName = candidate.name,
+            addonYear = MetaIdentityCheck.yearOf(candidate.releaseInfo),
+            tmdbNames = identity.names,
+            tmdbYear = identity.year,
+        )
+        if (!differs(meta)) return meta
+        InAppLogger.warn(
+            "Metadata/MetaDetailsRepository",
+            "${manifest.name} answered $id with \"${meta.name}\" (${meta.releaseInfo}); TMDB ${identity.tmdbId} is \"${identity.names.firstOrNull()}\" (${identity.year}): asking again by TMDB id",
+        )
+        val retry = withTimeoutOrNull(ADDON_META_TIMEOUT_MS) { fetchAddonMeta(manifest, type, "tmdb:${identity.tmdbId}") }
+        if (retry != null && !differs(retry)) {
+            InAppLogger.info("Metadata/MetaDetailsRepository", "using ${manifest.name}'s meta for tmdb:${identity.tmdbId}: ${retry.name}")
+            return retry
+        }
+        InAppLogger.warn("Metadata/MetaDetailsRepository", "${manifest.name} has no matching meta for tmdb:${identity.tmdbId}; keeping its answer")
+        return meta
     }
 
     private suspend fun tryFetchMeta(
