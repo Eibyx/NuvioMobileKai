@@ -67,6 +67,8 @@ data class SubtitleLibrarySettings(
     val links: Map<String, SubtitleFolderLink> = emptyMap(),
     /** Episode key → picked file. */
     val picks: Map<String, SubtitleFilePick> = emptyMap(),
+    /** Series key → the folder (fansub) whose subtitles the user chose among several. */
+    val groups: Map<String, String> = emptyMap(),
 ) {
     val enabledFolders: List<SubtitleFolder> get() = folders.filter { it.enabled }
 
@@ -133,6 +135,11 @@ object SubtitleLibraryStore {
         edit { it.copy(folders = it.folders.map { folder -> if (folder.id == id) folder.copy(enabled = enabled) else folder }) }
 
     fun setAutoSelect(enabled: Boolean) = edit { it.copy(autoSelect = enabled) }
+
+    /** The fansub folder chosen for [seriesKey]: its subtitle is taken for the next episodes. */
+    fun chooseGroup(seriesKey: String, group: String) = edit { settings ->
+        settings.copy(groups = (settings.groups - seriesKey + (seriesKey to group)).entries.toList().takeLast(MAX_LINKS).associate { it.toPair() })
+    }
 
     fun setCacheLimitMb(limit: Int) = edit { it.copy(cacheLimitMb = limit.coerceIn(10, 2000)) }
 

@@ -61,6 +61,8 @@ internal suspend fun PlayerScreenRuntime.runSubtitleLibrarySearch() {
         librarySubtitles = emptyList()
         libraryPrepared = emptyMap()
         libraryResult = null
+        libraryChoice = null
+        libraryChosenId = null
         libraryWarnedIds.clear()
         SubtitleLibraryPlatform.clearFonts()
     }
@@ -215,7 +217,23 @@ internal fun PlayerScreenRuntime.tryAutoSelectLibrarySubtitle(primaryTarget: Str
         preferredSubtitleSelectionApplied = true
         return true
     }
-    val candidate = library.firstOrNull { libraryPrepared[it.id]?.picked == true }
+    val chosen = library.firstOrNull { it.id == libraryChosenId || libraryPrepared[it.id]?.picked == true }
+    val full = library.filter { !com.nuvio.app.features.subtitlelibrary.LibraryMatcher.isForcedName(it.display) }
+    val fromGroup = if (chosen == null && full.size >= 2) {
+        // Several fansubs of this episode: the one chosen for the series, else the user is asked.
+        val group = full.firstNotNullOfOrNull { libraryPrepared[it.id]?.seriesKey }
+            ?.let { SubtitleLibraryStore.current().groups[it] }
+        full.firstOrNull { group != null && libraryPrepared[it.id]?.group == group } ?: run {
+            if (libraryChoiceDismissedVideoId != activeVideoId && libraryChoice == null) {
+                libraryChoice = full
+                InAppLogger.info(TAG, "${full.size} folder subtitles for the episode: asking which one")
+            }
+            return false
+        }
+    } else {
+        null
+    }
+    val candidate = chosen ?: fromGroup ?: library.firstOrNull { libraryPrepared[it.id]?.picked == true }
         ?: primaryTarget?.let { target ->
             // The user's own folders: a Spanish file goes with a Spanish preference whatever the variant
             // (es-ES, es-419, untagged), the full subtitle before a forced one.
@@ -250,6 +268,43 @@ internal fun PlayerScreenRuntime.tryAutoSelectLibrarySubtitle(primaryTarget: Str
  * The engine notice, once per subtitle when it is chosen: its fonts need libass on ExoPlayer.
  * Missing fonts only go to the log (the user asked not to see that notice).
  */
+/** The user chose one of the episode's folder subtitles: kept for the series' next episodes. */
+internal fun PlayerScreenRuntime.chooseLibrarySubtitle(subtitle: AddonSubtitle) {
+    libraryChoice = null
+    rememberLibraryGroup(subtitle)
+    libraryChosenId = subtitle.id
+    if (playerController != null) {
+        selectAddonSubtitle(subtitle)
+    } else {
+        // The player is not ready yet: chosen as soon as it is.
+        tryAutoSelectLibrarySubtitle(preferredSubtitlePrimaryTarget())
+    }
+    resumeAfterLibraryChoice()
+}
+
+/** The choice was closed without picking: the video's own subtitles stay, and this episode is not asked again. */
+internal fun PlayerScreenRuntime.dismissLibraryChoice() {
+    libraryChoice = null
+    libraryChoiceDismissedVideoId = activeVideoId
+    resumeAfterLibraryChoice()
+}
+
+private fun PlayerScreenRuntime.resumeAfterLibraryChoice() {
+    if (!libraryChoicePaused) return
+    libraryChoicePaused = false
+    playerController?.play()
+}
+
+/** Remembers the fansub folder of a folder subtitle the user chose, for the series' next episodes. */
+internal fun PlayerScreenRuntime.rememberLibraryGroup(subtitle: AddonSubtitle) {
+    val prepared = libraryPrepared[subtitle.id] ?: return
+    val seriesKey = prepared.seriesKey ?: return
+    val group = prepared.group ?: return
+    if (SubtitleLibraryStore.current().groups[seriesKey] == group) return
+    SubtitleLibraryStore.chooseGroup(seriesKey, group)
+    InAppLogger.info(TAG, "fansub folder chosen for the series")
+}
+
 internal fun PlayerScreenRuntime.onLibrarySubtitleSelected(subtitle: AddonSubtitle) {
     val prepared = libraryPrepared[subtitle.id] ?: return
     if (!libraryWarnedIds.add(subtitle.id)) return

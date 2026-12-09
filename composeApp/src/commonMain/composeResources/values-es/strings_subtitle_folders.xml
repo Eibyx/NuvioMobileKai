@@ -42,4 +42,7 @@
         <item quantity="one">%1$d fuente</item>
         <item quantity="other">%1$d fuentes</item>
     </plurals>
+    <string name="subtitle_folders_choose_title">Elige el subtítulo</string>
+    <string name="subtitle_folders_choose_hint">Hay varios subtítulos de este episodio en tus carpetas. Los siguientes episodios de esta serie usarán el que elijas.</string>
+    <string name="subtitle_folders_choose_video_own">Usar el del video</string>
 </resources>

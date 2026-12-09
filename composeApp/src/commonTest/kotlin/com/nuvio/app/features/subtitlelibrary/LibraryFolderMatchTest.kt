@@ -35,4 +35,18 @@ class LibraryFolderMatchTest {
         )
         assertEquals("2", LibraryMatcher.episodeSubtitles(files, 1, 1, null).first().file.id)
     }
+
+    @Test
+    fun fansub_folders_inside_season_folders_give_the_right_episode() {
+        fun sub(id: String, name: String, vararg path: String) =
+            EpisodeSubtitle(LibraryEntry(id, name, false), path.toList(), LibraryEntry("/$id", path.last(), true))
+        val files = listOf(
+            sub("a1", "Anime - S01E01.es-419 [Fansub A].ass", "Season 1", "Fansub A"),
+            sub("a2", "Anime - S01E02.es-419 [Fansub A].ass", "Season 1", "Fansub A"),
+            sub("b1", "Anime - S01E01.es-419 [Fansub B].ass", "Season 1", "Fansub B"),
+            sub("c1", "Anime - S02E01.es-419 [Fansub].ass", "Season 2", "Fansub"),
+        )
+        assertEquals(setOf("a1", "b1"), LibraryMatcher.episodeSubtitles(files, 1, 1, null).map { it.file.id }.toSet())
+        assertEquals(listOf("c1"), LibraryMatcher.episodeSubtitles(files, 2, 1, null).map { it.file.id })
+    }
 }

@@ -48,7 +48,11 @@ internal fun PlayerScreenRuntime.selectAddonSubtitle(addon: AddonSubtitle) {
         subtitleAutoSyncState = SubtitleAutoSyncUiState()
         playerController?.setSubtitleUri(addon.url)
         playerController?.setSubtitleDelayMs(subtitleDelayMs)
-        if (addon.isLibrarySubtitle) onLibrarySubtitleSelected(addon)
+        if (addon.isLibrarySubtitle) {
+            onLibrarySubtitleSelected(addon)
+            // Chosen by hand among several fansubs: their next episodes take the same one.
+            rememberLibraryGroup(addon)
+        }
     } else {
         persistAddonSubtitlePreference(addon)
         attachSelectedAddonSubtitleWithAutoSync(addon.url) // AutoSync hook

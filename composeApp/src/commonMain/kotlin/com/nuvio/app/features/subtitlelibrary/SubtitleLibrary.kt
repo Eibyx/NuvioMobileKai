@@ -33,6 +33,10 @@ internal data class PreparedLibrarySubtitle(
     val fonts: List<LibraryFont>,
     val missingFonts: Set<String>,
     val picked: Boolean,
+    /** The folder the file is in (a fansub's folder), remembered for the series once chosen. */
+    val group: String? = null,
+    /** The series the search was for, so a choice of [group] applies to its next episodes. */
+    val seriesKey: String? = null,
 ) {
     val url: String get() = "file://$path"
 }

@@ -1075,6 +1075,7 @@ private fun PlayerScreenRuntime.RenderPlayerModals() {
         },
     )
     SubtitleLibraryBrowserHost()
+    SubtitleLibraryChoiceHost()
     PlayerDiscTitlesPanel(
         visible = showDiscTitlesPanel && playbackSnapshot.discTitles.size > 1,
         titles = playbackSnapshot.discTitles,

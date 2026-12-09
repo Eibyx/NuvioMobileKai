@@ -73,8 +73,11 @@ internal object SubtitleLibraryService {
     private const val FORCED_RELIST_MIN_AGE_MS = 60 * 1000L
     private const val MAX_MEMORY_LISTINGS = 64
     private const val MAX_FACE_INDEX = 256
-    private const val MAX_CANDIDATES_PER_ROOT = 4
+    /** Several fansubs of one episode are all offered, with their forced versions. */
+    private const val MAX_CANDIDATES_PER_ROOT = 8
     private const val MAX_SEASON_FOLDERS = 12
+    /** Fansub folders read inside the anime folder or a season folder. */
+    private const val MAX_GROUP_FOLDERS = 8
     private const val MAX_SUBTITLE_BYTES = 50L * 1024 * 1024
     /** Fonts downloaded to find the used ones in one folder, at most. */
     private const val MAX_FONT_FETCH_BYTES = 80L * 1024 * 1024
@@ -304,15 +307,25 @@ internal object SubtitleLibraryService {
         force: Boolean = false,
     ): List<EpisodeSubtitle> {
         val entries = list(source, anime.id, anime.path.ifEmpty { "${root.folderPath.trimEnd('/')}/${anime.name}" }, force)
-        val here = entries.filter { !it.isFolder && LibraryMatcher.isSubtitleName(it.name) }
-            .map { EpisodeSubtitle(it, emptyList(), anime) }
+        // The subtitles of a folder and of its group folders one level down (`Season 1/<Fansub A>/`),
+        // never of a Fonts folder: each keeps its own folder, so its fonts are found next to it.
+        suspend fun withGroups(folder: LibraryEntry, folderEntries: List<LibraryEntry>, labels: List<String>): List<EpisodeSubtitle> {
+            val own = folderEntries.filter { !it.isFolder && LibraryMatcher.isSubtitleName(it.name) }
+                .map { EpisodeSubtitle(it, labels, folder) }
+            val groups = folderEntries
+                .filter { it.isFolder && !LibraryMatcher.isFontFolder(it.name) && LibraryMatcher.seasonOfFolder(it.name) == null }
+                .take(MAX_GROUP_FOLDERS)
+                .flatMap { group ->
+                    list(source, group.id, group.path, force)
+                        .filter { !it.isFolder && LibraryMatcher.isSubtitleName(it.name) }
+                        .map { EpisodeSubtitle(it, labels + group.name, group) }
+                }
+            return own + groups
+        }
+        val here = withGroups(anime, entries, emptyList())
         val seasons = entries.filter { it.isFolder && LibraryMatcher.seasonOfFolder(it.name) != null }
             .take(MAX_SEASON_FOLDERS)
-            .flatMap { season ->
-                list(source, season.id, season.path, force)
-                    .filter { !it.isFolder && LibraryMatcher.isSubtitleName(it.name) }
-                    .map { EpisodeSubtitle(it, listOf(season.name), season) }
-            }
+            .flatMap { season -> withGroups(season, list(source, season.id, season.path, force), listOf(season.name)) }
         return here + seasons
     }
 
@@ -375,7 +388,12 @@ internal object SubtitleLibraryService {
             ?: query.preferredLanguage?.takeIf { it.isNotBlank() && it != "none" }
             ?: "und"
         InAppLogger.info(TAG, "prepared a ${root.origin} subtitle (${fonts.size} fonts, ${missing.size} missing)")
-        return PreparedLibrarySubtitle(root, candidate.file.name, candidate.file.id, language, file.absolutePath, isAss, fonts, missing, picked)
+        val group = candidate.folder.name.ifEmpty { candidate.folder.path.trimEnd('/').substringAfterLast('/') }.ifEmpty { null }
+        return PreparedLibrarySubtitle(
+            root, candidate.file.name, candidate.file.id, language, file.absolutePath, isAss, fonts, missing, picked,
+            group = group,
+            seriesKey = query.seriesKey,
+        )
     }
 
     /** What a file that is not subtitle text really is (an archive, a video...), from its first bytes. */

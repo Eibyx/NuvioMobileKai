@@ -326,6 +326,14 @@ internal class PlayerScreenRuntime(
     var libraryResult by mutableStateOf<com.nuvio.app.features.subtitlelibrary.LibrarySearchResult?>(null)
     var librarySearching by mutableStateOf(false)
     var libraryBrowser by mutableStateOf<SubtitleLibraryBrowserState?>(null)
+    /** Several folder subtitles (fansubs) of this episode for the user to choose from; null when none is asked. */
+    var libraryChoice by mutableStateOf<List<AddonSubtitle>?>(null)
+    /** The folder subtitle chosen in [libraryChoice], applied as soon as the player can. */
+    var libraryChosenId: String? = null
+    /** The episode whose choice was closed without picking: it is not asked again. */
+    var libraryChoiceDismissedVideoId: String? = null
+    /** Playback was paused for [libraryChoice] and resumes when it closes. */
+    var libraryChoicePaused = false
     var libraryQuery: com.nuvio.app.features.subtitlelibrary.LibraryQuery? = null
     val libraryWarnedIds = mutableSetOf<String>()
     var useCustomSubtitles by mutableStateOf(false)

@@ -18,7 +18,10 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +47,9 @@ import com.nuvio.app.features.subtitlelibrary.SubtitleLibraryPlatform
 import com.nuvio.app.features.subtitlelibrary.SubtitleLibraryStore
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.compose_settings_page_cloud_storage
+import nuvio.composeapp.generated.resources.subtitle_folders_choose_hint
+import nuvio.composeapp.generated.resources.subtitle_folders_choose_title
+import nuvio.composeapp.generated.resources.subtitle_folders_choose_video_own
 import nuvio.composeapp.generated.resources.subtitle_folders_account_disconnected
 import nuvio.composeapp.generated.resources.subtitle_folders_empty_folder
 import nuvio.composeapp.generated.resources.subtitle_folders_link
@@ -227,4 +233,46 @@ private fun BrowserRow(icon: ImageVector, label: String, onClick: () -> Unit) {
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+/**
+ * Several subtitles of the user's folders (one per fansub) for this episode: which one to use.
+ * Playback waits while it is open; the choice is kept for the series' next episodes.
+ */
+@Composable
+internal fun PlayerScreenRuntime.SubtitleLibraryChoiceHost() {
+    val choices = libraryChoice ?: return
+    val playing = playbackSnapshot.isPlaying
+    LaunchedEffect(choices, playing, playerController) {
+        if (playing) {
+            playerController?.pause()
+            libraryChoicePaused = true
+        }
+    }
+    val tokens = MaterialTheme.nuvio
+    AlertDialog(
+        onDismissRequest = { dismissLibraryChoice() },
+        title = { Text(stringResource(Res.string.subtitle_folders_choose_title)) },
+        text = {
+            Column(
+                modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = stringResource(Res.string.subtitle_folders_choose_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = tokens.colors.textSecondary,
+                )
+                choices.forEach { subtitle ->
+                    BrowserRow(Icons.Rounded.Subtitles, subtitle.display) { chooseLibrarySubtitle(subtitle) }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = { dismissLibraryChoice() }) {
+                Text(stringResource(Res.string.subtitle_folders_choose_video_own))
+            }
+        },
+    )
 }

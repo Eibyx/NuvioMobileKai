@@ -42,4 +42,7 @@
         <item quantity="one">%1$d font</item>
         <item quantity="other">%1$d fonts</item>
     </plurals>
+    <string name="subtitle_folders_choose_title">Choose the subtitle</string>
+    <string name="subtitle_folders_choose_hint">Several subtitles for this episode were found in your folders. The next episodes of this series will use the one you choose.</string>
+    <string name="subtitle_folders_choose_video_own">Use the video\'s own</string>
 </resources>
