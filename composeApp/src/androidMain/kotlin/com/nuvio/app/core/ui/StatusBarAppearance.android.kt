@@ -76,6 +76,8 @@ private val SplashThemeVariants: Map<Int, Pair<Int, Int>> = mapOf(
         (R.style.Theme_Nuvio_Splash_Copper_Light to R.style.Theme_Nuvio_Splash_Copper_System),
     R.style.Theme_Nuvio_Splash_Graphite to
         (R.style.Theme_Nuvio_Splash_Graphite_Light to R.style.Theme_Nuvio_Splash_Graphite_System),
+    R.style.Theme_Nuvio_Splash_Gold to
+        (R.style.Theme_Nuvio_Splash_Gold_Light to R.style.Theme_Nuvio_Splash_Gold_System),
 )
 
 private tailrec fun Context.findActivity(): Activity? =

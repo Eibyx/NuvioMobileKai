@@ -70,4 +70,10 @@
     <style name="Theme.Nuvio.Splash.Gold" parent="@style/Theme.Nuvio.Splash">
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo_gold</item>
     </style>
+    <style name="Theme.Nuvio.Splash.Gold.Light" parent="@style/Theme.Nuvio.Splash.Gold">
+        <item name="windowSplashScreenBackground">@color/nuvio_background_light</item>
+    </style>
+    <style name="Theme.Nuvio.Splash.Gold.System" parent="@style/Theme.Nuvio.Splash.Gold">
+        <item name="windowSplashScreenBackground">@color/nuvio_background_system</item>
+    </style>
 </resources>

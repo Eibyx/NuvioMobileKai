@@ -373,9 +373,10 @@ abstract class WindowSizeScreenshotTest(
             .first { it.parameterCount == 3 }
             .apply { isAccessible = true }
             .newInstance(meta, meta, fingerprint)
+        @Suppress("UNCHECKED_CAST")
         val cache = repositoryClass.getDeclaredField("cachedMetaByRequestKey")
             .apply { isAccessible = true }
-            .get(repository) as MutableMap<String, Any>
+            .get(repository) as com.nuvio.app.features.details.MetaCacheLru<Any>
         cache["${meta.type}:${meta.id}"] = entry
         val state = repositoryClass.getDeclaredField("_uiState")
             .apply { isAccessible = true }

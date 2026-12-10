@@ -1,3 +1,38 @@
+# Sincronización con el oficial y con luqman (10-dic-2026)
+
+Dos fusiones en `kai-sync-beta7`, sin rebase: **luqman** (`enhanced`, su 1.1.0-beta.6, unos 50 commits propios más el oficial que traía) y después el **oficial** (`cmp-rewrite`, 1.1.0-beta.7, 2 commits más). 24 archivos en conflicto con luqman y 2 con el oficial. Release 4.6.0.
+
+## Qué entró
+
+| Cambio | De | Notas |
+|---|---|---|
+| Calendario de episodios (mes y agenda), avisos de estreno, estrenos en Continuar viendo | Oficial | |
+| «¿Sigues viendo?» tras varios episodios automáticos | Oficial | |
+| Precarga del siguiente episodio antes del botón de créditos; vigilancia del arranque de libmpv; reintento con otro User-Agent ante 403/428 | Oficial | Llevado al mpv de Kai (mpvRx); `idle` ya es `yes` por defecto en libmpv. |
+| ClearKey DRM (ExoPlayer y mpv) | Oficial | |
+| Inicio: marca de «En la biblioteca» y seguir el orden de los add-ons; reordenar add-ons arrastrando | Oficial | La tarjeta compacta de Kai cambia las flechas por el asa de arrastre. |
+| Subtítulos de la respuesta de streams, orden como en TV, «solo idiomas preferidos» sin vaciar la lista | Oficial | La selección de mis carpetas sigue antes que la de add-ons. |
+| Tráilers con enlace directo | Oficial | |
+| Descargas de servidores de medios desde el archivo original | Oficial | Añadido al manejador de descargas de Kai (nube, debrid, servidores). |
+| WebDAV en Integraciones y en la biblioteca Nube | luqman | |
+| Última fuente usada marcada en Streams | luqman | |
+| Descargas inteligentes con alcance de fuentes | luqman | |
+| Cualquier reproductor instalado como externo; evitar notch opcional; zoom con dos dedos continuo | luqman | |
+| Memoria: caché de metadatos limitada (30 títulos / 1.500 episodios), cachés liberadas con poca memoria, plugins acotados en tiempo y concurrencia, aviso antes de 4K con poca memoria | luqman | |
+| Página para probar proveedores de plugins | luqman | |
+| Icono dorado | Oficial | Con sus variantes claro/sistema de la pantalla de inicio de Kai. |
+| Traducciones | Ambos | En español manda Kai; los textos nuevos están en `strings_sync_beta7.xml`. |
+
+## Qué se quedó de Kai
+
+| Kai | Notas |
+|---|---|
+| mpv de mpvRx (`mpvlib` 1.1.3) y `MpvSurfaceView` borrado | El oficial pasa a `mpv-android-lib` 0.2.2. |
+| AAR de Media3 de Kai | No entra `lib-extractor-release.aar` del oficial. |
+| Opciones de subtítulos y fuentes de mpv (carpetas de subtítulos, `embeddedfonts`, `sub-codepage`) | Sin los márgenes fijos de luqman ni sus `glsl-shaders`. |
+| Modo nocturno | Se queda el nivel de los ajustes (luqman quitó el botón de la barra). |
+| Capítulos de ExoPlayer activados por defecto, transparencia del glass de Streams 0.55 | |
+
 # Sincronización con el oficial y con luqman (17-nov-2026)
 
 Dos fusiones en `kai-sync-110`, sin rebase: **luqman** (`enhanced`, su 1.1.0-beta.1) y después el **oficial** (`cmp-rewrite`, después de su 1.0.0). 11 archivos en conflicto con luqman y 3 con el oficial. Primera release sin `-beta`: 4.0.0.

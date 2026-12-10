@@ -40,8 +40,8 @@ class PlayerScreenRuntimeStateTest {
     }
 
     @Test
-    fun endedSnapshotRetainsDurationOnlyForTheSamePlayback() {
-        val runtime = PlayerScreenRuntime(testPlayerScreenArgs())
+    fun endedSnapshotRetainsDurationOnlyForTheSamePlayback() = runTest {
+        val runtime = PlayerScreenRuntime(testPlayerScreenArgs()).apply { scope = backgroundScope }
         runtime.updatePlaybackSnapshot(PlayerPlaybackSnapshot(durationMs = 30_000L))
         runtime.updatePlaybackSnapshot(PlayerPlaybackSnapshot(isLoading = false, isEnded = true))
         assertEquals(30_000L, runtime.playbackSnapshot.durationMs)
@@ -51,7 +51,8 @@ class PlayerScreenRuntimeStateTest {
         runtime.updatePlaybackSnapshot(PlayerPlaybackSnapshot())
         assertEquals(0L, runtime.playbackSnapshot.durationMs)
 
-        runtime.updatePlaybackSnapshot(PlayerPlaybackSnapshot(durationMs = 121_000L))
+        // Played to the end: an end far before the duration is kept as progress instead.
+        runtime.updatePlaybackSnapshot(PlayerPlaybackSnapshot(durationMs = 121_000L, positionMs = 120_500L))
         runtime.updatePlaybackSnapshot(PlayerPlaybackSnapshot(isLoading = false, isEnded = true))
         assertTrue(runtime.isAtNextEpisodeThreshold())
     }

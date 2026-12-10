@@ -32,6 +32,9 @@ class LocalAccountDataCleanerTest {
         preferences.edit().clear().commit()
         ContinueWatchingEnrichmentStorage.initialize(context)
         PlatformLocalAccountDataCleaner.initialize(context)
+        // The wipe loads the player settings, which migrate the subtitle preferences to this store.
+        com.nuvio.app.features.player.SubtitleDevicePreferencesStorage.initialize(context)
+        com.nuvio.app.features.player.PlayerSettingsStorage.initialize(context)
         ContinueWatchingEnrichmentCache.clearLocalState()
     }
 
