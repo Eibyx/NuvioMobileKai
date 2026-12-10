@@ -24,4 +24,5 @@
     <style name="Theme.Nuvio.Splash.Copper.System" parent="@style/Theme.Nuvio.Splash.Copper" />
     <style name="Theme.Nuvio.Splash.Graphite.Light" parent="@style/Theme.Nuvio.Splash.Graphite" />
     <style name="Theme.Nuvio.Splash.Graphite.System" parent="@style/Theme.Nuvio.Splash.Graphite" />
+    <style name="Theme.Nuvio.Splash.Gold" parent="@style/Theme.Nuvio.Splash" />
 </resources>

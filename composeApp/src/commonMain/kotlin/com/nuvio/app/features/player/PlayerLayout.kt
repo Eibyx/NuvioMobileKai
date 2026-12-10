@@ -166,6 +166,7 @@ internal fun playerHorizontalSafePadding(): Dp {
 
 @Composable
 internal fun playerControlsHorizontalPadding(metrics: PlayerLayoutMetrics): Dp {
+    if (!LocalPlayerAvoidDisplayCutout.current) return metrics.horizontalPadding
     val safe = playerHorizontalSafePadding()
     return if (safe > metrics.horizontalPadding) safe else metrics.horizontalPadding
 }

@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.NuvioScreen
 import com.nuvio.app.core.ui.NuvioScreenHeader
 import com.nuvio.app.features.addons.AddonRepository
+import com.nuvio.app.features.addons.rememberAddonListRows
 import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.addons.firstEnabledManifestError
 import com.nuvio.app.features.addons.hasPendingEnabledManifests
@@ -64,6 +65,7 @@ fun HomescreenSettingsScreen(
 
     NuvioScreen(
         modifier = Modifier.fillMaxSize(),
+        onReorder = ::moveSettingsListRow,
     ) {
         stickyHeader {
             NuvioScreenHeader(
@@ -79,6 +81,7 @@ fun HomescreenSettingsScreen(
             heroTrailerStartUnmuted = homescreenSettingsUiState.heroTrailerStartUnmuted,
             showCatalogType = homescreenSettingsUiState.showCatalogType,
             hideUnreleasedContent = homescreenSettingsUiState.hideUnreleasedContent,
+            followAddonsOrder = homescreenSettingsUiState.followAddonsOrder,
             items = homescreenSettingsUiState.items,
             isCatalogLoading = addonManifestsLoading,
             catalogErrorMessage = addonManifestErrorMessage,
@@ -137,6 +140,7 @@ fun ContinueWatchingSettingsScreen(
             upNextFromFurthestEpisode = continueWatchingPreferencesUiState.upNextFromFurthestEpisode,
             useEpisodeThumbnails = continueWatchingPreferencesUiState.useEpisodeThumbnails,
             showUnairedNextUp = continueWatchingPreferencesUiState.showUnairedNextUp,
+            showPremieresInCw = continueWatchingPreferencesUiState.showPremieresInCw,
             blurNextUp = continueWatchingPreferencesUiState.blurNextUp,
             showResumePromptOnLaunch = continueWatchingPreferencesUiState.showResumePromptOnLaunch,
             sortMode = continueWatchingPreferencesUiState.sortMode,
@@ -149,12 +153,11 @@ fun ContinueWatchingSettingsScreen(
 fun AddonsSettingsScreen(
     onBack: () -> Unit,
 ) {
-    LaunchedEffect(Unit) {
-        AddonRepository.initialize()
-    }
+    val addonListRows = rememberAddonListRows()
 
     NuvioScreen(
         modifier = Modifier.fillMaxSize(),
+        onReorder = ::moveSettingsListRow,
     ) {
         stickyHeader {
             NuvioScreenHeader(
@@ -162,7 +165,7 @@ fun AddonsSettingsScreen(
                 onBack = onBack,
             )
         }
-        addonsSettingsContent()
+        addonsSettingsContent(addonListRows)
     }
 }
 

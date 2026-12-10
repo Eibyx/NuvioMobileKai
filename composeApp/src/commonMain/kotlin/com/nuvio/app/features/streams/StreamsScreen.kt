@@ -7,6 +7,7 @@ import com.nuvio.app.core.ui.surfaceOverlay
 import com.nuvio.app.features.cloudstorage.CloudPlayback
 import com.nuvio.app.features.cloudstorage.CloudStreams
 import com.nuvio.app.features.servers.ServerPlayback
+import com.nuvio.app.core.memory.AppMemoryRelief
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -239,6 +240,7 @@ fun StreamsScreen(
     val effectiveResumeProgressFraction = resumeState.progressFraction
 
     LaunchedEffect(type, videoId, seasonNumber, episodeNumber, manualSelection) {
+        AppMemoryRelief.beforeSourceScraping()
         StreamsRepository.load(
             type = type,
             videoId = videoId,
