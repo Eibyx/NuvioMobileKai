@@ -242,7 +242,12 @@ internal class PlayerScreenRuntime(
     var submitIntroEndTimeStr by mutableStateOf("00:00")
     var episodeStreamsPanelState by mutableStateOf(EpisodeStreamsPanelState())
     var playerMetaVideos by mutableStateOf<List<MetaVideo>>(emptyList())
-    var playerMeta by mutableStateOf<MetaDetails?>(null)
+    // The title's metadata from the details screen's cache when there is one, so the player's
+    // first build already knows the title is anime (Anime4K in ExoPlayer without a rebuild).
+    var playerMeta by mutableStateOf<MetaDetails?>(
+        runCatching { com.nuvio.app.features.details.MetaDetailsRepository.peek(args.parentMetaType, args.parentMetaId) }
+            .getOrNull(),
+    )
     var playerMoreLikeThis by mutableStateOf<List<MetaPreview>?>(null)
     val isAnimePlayback: Boolean
         get() {

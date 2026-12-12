@@ -4364,7 +4364,11 @@ private fun ExoPlayer.snapshot(
         isEnded = playbackState == Player.STATE_ENDED,
         durationMs = duration.coerceAtLeast(0L),
         positionMs = currentPosition.coerceAtLeast(0L),
-        bufferedPositionMs = bufferedPosition.coerceAtLeast(0L),
+        // ExoPlayer's buffer plus what the read-ahead already downloaded beyond it.
+        bufferedPositionMs = PlaybackReadAheadStatus.bufferedPositionMs(
+            bufferedPosition.coerceAtLeast(0L),
+            duration.coerceAtLeast(0L),
+        ),
         playbackSpeed = playbackParameters.speed,
         videoWidth = videoWidth,
         videoHeight = videoHeight,

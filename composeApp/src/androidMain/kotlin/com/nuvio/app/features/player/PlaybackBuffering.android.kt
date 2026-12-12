@@ -271,7 +271,10 @@ private class NativeReadAheadDataSource(
         val lock = Object()
         val chunks = ArrayDeque<Chunk>()
         val freeBlocks = ArrayDeque<NativeBlock>()
+        @Volatile
         var queuedBytes = 0L
+        /** Size of the whole file, when the server gave it (open position + length). */
+        var fileBytes = C.LENGTH_UNSET.toLong()
         var ended = false
         var failure: IOException? = null
         var readerDone = false
@@ -302,6 +305,7 @@ private class NativeReadAheadDataSource(
 
     override fun open(dataSpec: DataSpec): Long {
         session?.let { previous ->
+            PlaybackReadAheadStatus.clearIf(previous)
             synchronized(previous.lock) {
                 previous.closed = true
                 previous.lock.notifyAll()
@@ -320,7 +324,9 @@ private class NativeReadAheadDataSource(
         openedUri = upstream.uri
         openedHeaders = upstream.responseHeaders
         val current = Session()
+        if (length != C.LENGTH_UNSET.toLong()) current.fileBytes = dataSpec.position + length
         session = current
+        PlaybackReadAheadStatus.active = PlaybackReadAheadStatus.Entry(current, current::queuedBytes, current.fileBytes)
         reader = Thread({ fill(current) }, "nuvio-native-read-ahead").apply {
             isDaemon = true
             start()
@@ -444,6 +450,7 @@ private class NativeReadAheadDataSource(
 
     override fun close() {
         session?.let { current ->
+            PlaybackReadAheadStatus.clearIf(current)
             synchronized(current.lock) {
                 current.closed = true
                 current.lock.notifyAll()
@@ -463,3 +470,28 @@ private class NativeReadAheadDataSource(
 private const val LOCAL_FILE_MIN_BUFFER_MS = 5_000
 private const val LOCAL_FILE_MAX_BUFFER_MS = 15_000
 private const val LOCAL_FILE_TARGET_BUFFER_MB = 48
+
+/**
+ * What the read-ahead holds beyond ExoPlayer's own buffer, for the buffer bar: ExoPlayer only
+ * reports what it keeps in its heap, so with a big read-ahead the bar seemed to freeze.
+ */
+internal object PlaybackReadAheadStatus {
+    class Entry(val owner: Any, val queuedBytes: () -> Long, val fileBytes: Long)
+
+    @Volatile
+    var active: Entry? = null
+
+    fun clearIf(owner: Any) {
+        if (active?.owner === owner) active = null
+    }
+
+    /** [bufferedPositionMs] plus the read-ahead bytes, as time at the file's average bitrate. */
+    fun bufferedPositionMs(bufferedPositionMs: Long, durationMs: Long): Long {
+        val entry = active ?: return bufferedPositionMs
+        if (durationMs <= 0L || entry.fileBytes <= 0L) return bufferedPositionMs
+        val queued = entry.queuedBytes().coerceAtLeast(0L)
+        if (queued == 0L) return bufferedPositionMs
+        val extraMs = (queued.toDouble() * durationMs / entry.fileBytes).toLong()
+        return (bufferedPositionMs + extraMs).coerceAtMost(durationMs)
+    }
+}
