@@ -140,6 +140,8 @@ internal data class SeriesPrimaryAction(
     val episodeTitle: String?,
     val episodeThumbnail: String?,
     val resumePositionMs: Long?,
+    /** Restarting a finished series; Continue Watching ignores these instead of offering them. */
+    val isWatchAgain: Boolean = false,
 )
 
 internal fun MetaDetails.seriesPrimaryAction(
@@ -150,6 +152,9 @@ internal fun MetaDetails.seriesPrimaryAction(
     showUnairedNextUp: Boolean = false,
     watchedKeys: Set<String> = emptySet(),
     allowRewatch: Boolean = false,
+    rewatchSeasonNumber: Int? = null,
+    rewatchEpisodeNumber: Int? = null,
+    rewatchMarkedAtEpochMs: Long = 0L,
 ): SeriesPrimaryAction? {
     val content = WatchingContentRef(type = type, id = id)
     val effectiveWatchedItems = buildList {
@@ -175,6 +180,9 @@ internal fun MetaDetails.seriesPrimaryAction(
         preferFurthestEpisode = preferFurthestEpisode,
         showUnairedNextUp = showUnairedNextUp,
         allowRewatch = allowRewatch,
+        rewatchSeasonNumber = rewatchSeasonNumber,
+        rewatchEpisodeNumber = rewatchEpisodeNumber,
+        rewatchMarkedAtEpochMs = rewatchMarkedAtEpochMs,
     )
 }
 
@@ -186,6 +194,9 @@ internal fun MetaDetails.seriesPrimaryAction(
     preferFurthestEpisode: Boolean = true,
     showUnairedNextUp: Boolean = false,
     allowRewatch: Boolean = false,
+    rewatchSeasonNumber: Int? = null,
+    rewatchEpisodeNumber: Int? = null,
+    rewatchMarkedAtEpochMs: Long = 0L,
 ): SeriesPrimaryAction? =
     decideSeriesPrimaryAction(
         content = content,
@@ -200,6 +211,9 @@ internal fun MetaDetails.seriesPrimaryAction(
         showUnairedNextUp = showUnairedNextUp,
         defaultVideoId = defaultVideoId,
         allowRewatch = allowRewatch,
+        rewatchSeasonNumber = rewatchSeasonNumber,
+        rewatchEpisodeNumber = rewatchEpisodeNumber,
+        rewatchMarkedAtEpochMs = rewatchMarkedAtEpochMs,
     )?.toLegacySeriesPrimaryAction()
 
 /**
@@ -245,6 +259,9 @@ internal fun MetaDetails.combinedSeriesPrimaryAction(
     showUnairedNextUp: Boolean = false,
     watchedKeys: Set<String> = emptySet(),
     allowRewatch: Boolean = false,
+    rewatchSeasonNumber: Int? = null,
+    rewatchEpisodeNumber: Int? = null,
+    rewatchMarkedAtEpochMs: Long = 0L,
 ): SeriesPrimaryAction? {
     fun imported(season: Int?, episode: Int?): Boolean {
         if (season == null || episode == null) return false
@@ -276,6 +293,9 @@ internal fun MetaDetails.combinedSeriesPrimaryAction(
         preferFurthestEpisode = preferFurthestEpisode,
         showUnairedNextUp = showUnairedNextUp,
         allowRewatch = allowRewatch,
+        rewatchSeasonNumber = rewatchSeasonNumber,
+        rewatchEpisodeNumber = rewatchEpisodeNumber,
+        rewatchMarkedAtEpochMs = rewatchMarkedAtEpochMs,
     )
     rewatch?.let { return rewatchPrimaryAction(it.season, it.episode, action) }
     if (action == null || action.resumePositionMs != null || !imported(action.seasonNumber, action.episodeNumber)) return action
@@ -294,6 +314,25 @@ internal fun MetaDetails.combinedSeriesPrimaryAction(
 
 internal fun MetaVideo.playLabel(): String =
     playLabel(seasonNumber = season, episodeNumber = episode)
+
+/**
+ * What the primary button says for a title that is not a series with a chosen episode.
+ *
+ * A watched film kept an ordinary Play label, so nothing on the screen told the user it had been
+ * seen already and the button could not be told apart from a first viewing. It now offers the film
+ * again. Unfinished progress still wins, because continuing is what the user wants then.
+ */
+internal fun movieLikePlayLabel(
+    hasUnfinishedProgress: Boolean,
+    isWatched: Boolean,
+    resumeLabel: String,
+    watchAgainLabel: String,
+    playLabel: String,
+): String = when {
+    hasUnfinishedProgress -> resumeLabel
+    isWatched -> watchAgainLabel
+    else -> playLabel
+}
 
 internal fun MetaVideo.upNextLabel(): String =
     upNextLabel(seasonNumber = season, episodeNumber = episode)
@@ -367,6 +406,7 @@ private fun WatchingSeriesPrimaryAction.toLegacySeriesPrimaryAction(): SeriesPri
         episodeTitle = episodeTitle,
         episodeThumbnail = episodeThumbnail,
         resumePositionMs = resumePositionMs,
+        isWatchAgain = isWatchAgain,
     )
 
 private fun WatchingCompletedEpisode.toLegacyCompletedEpisode(): CompletedSeriesEpisode =

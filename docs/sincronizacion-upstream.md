@@ -1,3 +1,23 @@
+# Sincronización con el oficial y con luqman (16-dic-2026)
+
+Dos fusiones en `kai-sync-beta9`, sin rebase: **luqman** (`enhanced`, 1.1.0-beta.8; 23 conflictos) y después el **oficial** (`cmp-rewrite`, 1.1.0-beta.9; 35 conflictos). Release 4.7.0.
+
+## Decisiones
+
+| Tema | Qué se hizo |
+|---|---|
+| Splash | El oficial movió los estilos a `values/themes.xml` (`Theme.SplashScreen`). Las variantes Light/System/Gold de Kai van ahí; `values-v31/themes.xml` se borra. `MainActivity` sigue siendo la de Kai (solo se añade `TraktSyncStorage`). |
+| Fuente | `AppFont` de luqman pasa a llamarse `CustomAppFont` (choca con el enum de Kai). Si hay fuente instalada, gana sobre Nuvio/Sistema. La fila va en Apariencia → Texto. |
+| Ajustes | Se mantiene la organización de Kai: Catálogos (nueva página) y Colecciones en Diseño. |
+| Vista previa de la barra | Controlador, overlay y `PlayerTimeline` de Kai; la tira de fotogramas de luqman (sobre todo iOS) no se conecta. |
+| AniList | Enlaces por temporada de Kai + búsqueda por título de luqman cuando no hay IDs. |
+| Calificaciones | Se quedan los proveedores de Kai (`TraktRatingsProvider`, `SimklRatingsProvider`); se borran `TraktRatings.kt`, su test y el selector de "fuente de calificaciones" del oficial. |
+| Trakt | `TraktProgressRepository` se borra (el oficial lo cambió por el motor de instantáneas). `TraktHistoryService` recibe los ítems mapeados con `TrackingAnimeIdMapper`. |
+| Simkl | Se mantiene la deduplicación por Simkl ID de Kai en `mergeDelta`. |
+| Detalles | `MetaDetailsScreen` es el de Kai; se portan a mano re-vistas, `showUnairedNextUp`, orden de calificaciones y `preferredProviderId`. |
+| Botón de saltar | Siempre "Skip" (`player_skip`, también en español). |
+| Textos | 82 traducciones nuevas en `values-es/strings_sync_beta9.xml`. |
+
 # Sincronización con el oficial y con luqman (10-dic-2026)
 
 Dos fusiones en `kai-sync-beta7`, sin rebase: **luqman** (`enhanced`, su 1.1.0-beta.6, unos 50 commits propios más el oficial que traía) y después el **oficial** (`cmp-rewrite`, 1.1.0-beta.7, 2 commits más). 24 archivos en conflicto con luqman y 2 con el oficial. Release 4.6.0.

@@ -195,6 +195,7 @@ open class MainActivity : AppCompatActivity() {
         TraktCommentsStorage.initialize(applicationContext)
         TraktLibraryStorage.initialize(applicationContext)
         TraktSettingsStorage.initialize(applicationContext)
+        com.nuvio.app.features.trakt.TraktSyncStorage.initialize(applicationContext)
         PlatformMdbListAuthPersistence.initialize(applicationContext)
         ServerStorage.initialize(applicationContext)
         com.nuvio.app.features.cloudstorage.CloudVault.initialize(applicationContext)

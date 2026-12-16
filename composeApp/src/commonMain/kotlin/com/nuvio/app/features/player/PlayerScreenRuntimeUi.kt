@@ -2,6 +2,9 @@ package com.nuvio.app.features.player
 
 import com.nuvio.app.features.watching.application.WatchingState
 import com.nuvio.app.features.home.MetaPreview
+import com.nuvio.app.features.player.skip.creditsStartSeconds
+import androidx.compose.runtime.setValue
+import com.nuvio.app.features.tracking.TrackingScrobbleCoordinator
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -344,7 +347,19 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
             autoEngineReason.value?.let { InAppLogger.info("Player/AutoEngine", "auto -> $it") }
         }
 
-        if (playerSurfaceSourceUrl != null) {
+        var trackersPrepared by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            val media = currentTrackingMedia()
+            if (media.hasResolvableIdentity) {
+                TrackingScrobbleCoordinator.preparePlayback(
+                    media = media,
+                    progressPercent = ((initialProgressFraction ?: 0f) * 100f).toDouble(),
+                )
+            }
+            trackersPrepared = true
+        }
+
+        if (playerSurfaceSourceUrl != null && trackersPrepared) {
             key(playbackKey) {
                 val active = remember { mutableStateOf(true) }
                 DisposableEffect(Unit) {
@@ -677,6 +692,7 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
             onRuntimeClick = { showRemainingTime = !showRemainingTime },
             releaseInfo = metaUiState.meta?.takeIf { it.id == parentMetaId }?.releaseInfo,
             badges = playerBadges,
+            hideDetails = activeSkipInterval != null,
             onNextEpisodeClick = if (nextEpisodeInfo?.hasAired == true && !nextEpisodeAutoPlaySearching && nextEpisodeAutoPlayCountdown == null) {
                 {
                     if (!partyBlocksControl()) playNextEpisode()
@@ -840,6 +856,7 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
                             season = activeSeasonNumber,
                             episode = activeEpisodeNumber,
                             episodeTitle = activeEpisodeTitle,
+                            contentEndSeconds = contentEndIntervals.creditsStartSeconds(),
                         ),
                     )
                 }

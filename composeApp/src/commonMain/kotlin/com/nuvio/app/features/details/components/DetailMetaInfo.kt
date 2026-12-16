@@ -59,6 +59,7 @@ import com.nuvio.app.features.mdblist.MdbListMetadataService.PROVIDER_TMDB
 import com.nuvio.app.features.mdblist.MdbListMetadataService.PROVIDER_TOMATOES
 import com.nuvio.app.features.mdblist.MdbListMetadataService.PROVIDER_TRAKT
 import com.nuvio.app.features.mdblist.RottenTomatoesStatus
+import com.nuvio.app.features.mdblist.orderRatingsForDisplay
 import com.nuvio.app.features.mdblist.rottenTomatoesStatus
 import nuvio.composeapp.generated.resources.*
 import nuvio.composeapp.generated.resources.rating_audience_score
@@ -83,6 +84,7 @@ fun DetailMetaInfo(
     horizontalScrollPadding: Dp = 0.dp,
     showOverallRatings: Boolean = true,
     isMdbListActive: Boolean = false,
+    ratingOrder: List<String> = emptyList(),
 ) {
     Column(
         modifier = modifier
@@ -158,6 +160,7 @@ fun DetailMetaInfo(
                 ratings = meta.externalRatings,
                 horizontalScrollPadding = horizontalScrollPadding,
                 centered = true,
+                ratingOrder = ratingOrder,
             )
         }
 
@@ -194,10 +197,12 @@ internal fun DetailRatingsRow(
     modifier: Modifier = Modifier,
     horizontalScrollPadding: Dp = 0.dp,
     centered: Boolean = false,
+    ratingOrder: List<String> = emptyList(),
 ) {
     if (!centered) {
         RatingsRow(
             ratings = ratings,
+            order = ratingOrder,
             modifier = modifier
                 .nuvioHorizontalScrollBleed(horizontalScrollPadding)
                 .fillMaxWidth()
@@ -213,6 +218,7 @@ internal fun DetailRatingsRow(
     ) {
         RatingsRow(
             ratings = ratings,
+            order = ratingOrder,
             modifier = Modifier
                 .horizontalScroll(rememberScrollState())
                 // At least as wide as the viewport, so the ratings sit in the middle until they overflow it.
@@ -229,12 +235,16 @@ internal fun RatingsRow(
     modifier: Modifier = Modifier,
     maxItems: Int = Int.MAX_VALUE,
     horizontalArrangement: Arrangement.Horizontal = Arrangement.spacedBy(14.dp),
+    order: List<String> = emptyList(),
 ) {
-    val orderedRatings = remember(ratings, maxItems) {
-        val bySource = ratings.associateBy { it.source }
-        ratingVisuals.mapNotNull { visuals ->
-            bySource[visuals.source]?.let { rating -> visuals to rating }
-        }.take(maxItems)
+    val orderedRatings = remember(ratings, order, maxItems) {
+        orderRatingsForDisplay(
+            ratings = ratings,
+            order = order,
+            maxItems = maxItems,
+        ).mapNotNull { rating ->
+            ratingVisualsBySource[rating.source]?.let { visuals -> visuals to rating }
+        }
     }
 
     if (orderedRatings.isEmpty()) return
@@ -464,6 +474,10 @@ private val ratingVisuals = listOf(
         format = ::formatWhole,
     ),
 )
+
+private val ratingVisualsBySource by lazy {
+    ratingVisuals.associateBy { it.source }
+}
 
 internal fun formatOneDecimal(value: Double): String {
     val rounded = (value * 10.0).roundToInt()

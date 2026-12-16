@@ -28,11 +28,17 @@ class SettingsNavigationTest {
             SettingsPage.Addons,
             SettingsPage.Plugins,
             SettingsPage.MediaServers,
-            SettingsPage.Catalogs,
         ).forEach { page ->
             assertEquals(SettingsPage.ContentDiscovery, page.previousPage())
             assertEquals(SettingsCategory.Watch, page.category)
         }
+    }
+
+    @Test
+    fun catalogsReturnToLayoutLikeHomeLayout() {
+        // Kai keeps Catalogs beside Home Layout and Collections, under Layout.
+        assertEquals(SettingsPage.Layout, SettingsPage.Catalogs.previousPage())
+        assertEquals(SettingsCategory.Look, SettingsPage.Catalogs.category)
     }
 
     @Test

@@ -121,6 +121,8 @@ class SettingsPagesTest {
                         onHomescreenClick = { opened = "home" },
                         onMetaScreenClick = { opened = "details" },
                         onStreamsClick = { opened = "streams" },
+                        onCatalogsClick = { opened = "catalogs" },
+                        onCollectionsClick = { opened = "collections" },
                         onContinueWatchingClick = { opened = "continue" },
                         onPosterCustomizationClick = { opened = "posters" },
                     )
@@ -129,6 +131,7 @@ class SettingsPagesTest {
         }
         mapOf(
             "Home Layout" to "home",
+            "Catalogs" to "catalogs",
             "Continue Watching" to "continue",
             "Poster Card Style" to "posters",
             "Streams" to "streams",

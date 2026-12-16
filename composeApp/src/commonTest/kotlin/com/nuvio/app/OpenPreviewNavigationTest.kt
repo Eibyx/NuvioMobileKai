@@ -5,11 +5,28 @@ import androidx.navigation3.runtime.NavKey
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.navigation.DetailRoute
 import com.nuvio.app.navigation.NuvioNavigator
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class OpenPreviewNavigationTest {
+    // Kai's openPreview starts loading the details on the main dispatcher; the test only checks
+    // navigation, so that load is queued on a test dispatcher and never run.
+    @BeforeTest
+    fun setUpMain() = Dispatchers.setMain(StandardTestDispatcher(TestCoroutineScheduler()))
+
+    @AfterTest
+    fun tearDownMain() = Dispatchers.resetMain()
+
     private val ironMan = DetailRoute(type = "movie", id = "tt0371746", title = "Iron Man")
 
     @Test
@@ -35,7 +52,7 @@ class OpenPreviewNavigationTest {
     }
 
     @Test
-    fun collectionClickOnAPageKeyedByItsTmdbIdDoesNotPushAfterResolution() = runTest {
+    fun collectionClickOnAPageKeyedByItsTmdbIdDoesNotPushAfterResolution() = runTest(StandardTestDispatcher(TestCoroutineScheduler())) {
         val previous = DetailRoute(type = "movie", id = "tt0848228", title = "The Avengers")
         val tmdbIronMan = DetailRoute(type = "movie", id = "tmdb:1726", title = "Iron Man")
         val backStack = NavBackStack<NavKey>(previous, tmdbIronMan)
@@ -51,7 +68,7 @@ class OpenPreviewNavigationTest {
     }
 
     @Test
-    fun collectionClickThatResolvesToTheCurrentTitleDoesNotPushADuplicateRoute() = runTest {
+    fun collectionClickThatResolvesToTheCurrentTitleDoesNotPushADuplicateRoute() = runTest(StandardTestDispatcher(TestCoroutineScheduler())) {
         val previous = DetailRoute(type = "movie", id = "tt0848228", title = "The Avengers")
         val backStack = NavBackStack<NavKey>(previous, ironMan)
         val navigator = NuvioNavigator(backStack)
@@ -65,7 +82,7 @@ class OpenPreviewNavigationTest {
     }
 
     @Test
-    fun collectionClickOnAnotherTmdbTitlePushesTheResolvedRoute() = runTest {
+    fun collectionClickOnAnotherTmdbTitlePushesTheResolvedRoute() = runTest(StandardTestDispatcher(TestCoroutineScheduler())) {
         val backStack = NavBackStack<NavKey>(ironMan)
         val navigator = NuvioNavigator(backStack)
 

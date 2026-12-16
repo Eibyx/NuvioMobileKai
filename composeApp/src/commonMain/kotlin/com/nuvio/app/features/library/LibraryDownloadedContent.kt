@@ -458,3 +458,16 @@ private fun ActiveDownloadCard.captionText(): String {
         DownloadStatus.Completed -> ""
     }
 }
+
+/** A downloads section title from its content type ("tv-show" → "Tv Show"). */
+private fun String.toLibraryDisplayTitle(): String {
+    val other = localizedStringOrDefault(
+        resource = nuvio.composeapp.generated.resources.Res.string.library_other,
+        fallback = "Other",
+    )
+    return trim()
+        .split('-', '_', ' ')
+        .filter { it.isNotBlank() }
+        .joinToString(" ") { token -> token.lowercase().replaceFirstChar { char -> char.uppercase() } }
+        .ifBlank { other }
+}
