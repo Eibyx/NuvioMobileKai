@@ -176,7 +176,8 @@ internal class AniListIdResolver(
         ids.mal?.let { mal -> animeIdToAniList("mal", mal, snapshot)?.let { return singleLink(key, it) } }
         ids.kitsu?.let { kitsu -> animeIdToAniList("kitsu", kitsu, snapshot)?.let { return singleLink(key, it) } }
         ids.anidb?.let { anidb -> animeIdToAniList("anidb", anidb, snapshot)?.let { return singleLink(key, it) } }
-        val imdb = ids.imdb?.trim()?.takeIf { it.startsWith("tt", ignoreCase = true) } ?: return null
+        val imdb = ids.imdb?.trim()?.takeIf { it.startsWith("tt", ignoreCase = true) }
+            ?: return titleLink(key, reference, isMovie)
 
         val entries = imdbSeasonEntries(imdb)
         if (entries.isNotEmpty()) {
@@ -271,6 +272,42 @@ internal class AniListIdResolver(
 
     private fun TrackingMediaReference.isMovie(): Boolean =
         kind == TrackingMediaKind.MOVIE || catalog?.contentType.equals("movie", ignoreCase = true)
+
+    /** No anime id and no IMDb id: match the title (and year) against AniList's search. */
+    private suspend fun titleLink(key: String, reference: TrackingMediaReference, isMovie: Boolean): AniListLink? {
+        val title = reference.title?.trim()?.takeIf(String::isNotBlank) ?: return null
+        val mediaId = resolveTitle(title, reference.year, isMovie) ?: return null
+        return singleLink(key, mediaId)
+    }
+
+    private suspend fun resolveTitle(title: String, year: Int?, isMovie: Boolean): Long? {
+        val key = "title:${if (isMovie) "movie" else "show"}:${normalizeTitle(title)}:${year ?: ""}"
+        cacheLock.withLock {
+            if (animeIdCache.containsKey(key)) return animeIdCache[key]
+        }
+        val results = try {
+            api.searchMedia(null, title)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Throwable) {
+            return null
+        }
+        val wanted = normalizeTitle(title)
+        val resolved = results
+            .filter { media -> if (isMovie) media.isMovie else media.format?.uppercase() in SERIES_FORMATS }
+            .filter { media -> year == null || media.releaseYear()?.let { kotlin.math.abs(it - year) <= 1 } != false }
+            .firstOrNull { media ->
+                listOfNotNull(media.title?.romaji, media.title?.english, media.title?.native, media.title?.userPreferred)
+                    .plus(media.synonyms)
+                    .any { normalizeTitle(it) == wanted }
+            }
+            ?.id
+        cacheLock.withLock { animeIdCache[key] = resolved }
+        return resolved
+    }
+
+    private fun normalizeTitle(value: String): String =
+        value.lowercase().filter { it.isLetterOrDigit() }
 
     suspend fun mapping(media: AniListMedia, existing: AniListMapping?, wantSeason: Boolean): AniListMapping? {
         val nowMs = now()

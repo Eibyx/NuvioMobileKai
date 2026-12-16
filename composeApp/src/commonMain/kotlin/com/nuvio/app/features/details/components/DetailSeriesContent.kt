@@ -77,6 +77,7 @@ import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.core.format.formatCompactReleaseDate
 import com.nuvio.app.core.format.formatReleaseDateForDisplay
 import com.nuvio.app.core.i18n.localizedSeasonEpisodeCode
+import com.nuvio.app.core.media.isEpisodicType
 import com.nuvio.app.core.ui.NuvioAnimatedWatchedBadge
 import com.nuvio.app.core.ui.NuvioCardDepthSurface
 import com.nuvio.app.core.ui.NuvioProgressBar
@@ -373,6 +374,7 @@ fun DetailSeriesContent(
                                     downloadItem = episodeDownloadFor(episode),
                                     episodeRatingsVisibility = episodeRatingsVisibility,
                                     blurUnwatchedEpisodes = blurUnwatchedEpisodes,
+                                    isEpisodic = meta.type.isEpisodicType(),
                                     sizing = sizing,
                                     onClick = { onEpisodeClick?.invoke(episode) },
                                     onLongPress = { onEpisodeLongPress?.invoke(episode) },
@@ -481,6 +483,7 @@ internal fun DetailSeriesListEpisode(
             downloadItem = downloadItem,
             episodeRatingsVisibility = episodeRatingsVisibility,
             blurUnwatchedEpisodes = blurUnwatchedEpisodes,
+            isEpisodic = meta.type.isEpisodicType(),
             sizing = sizing,
             modifier = Modifier.episodeJumpHighlight(jumpHighlighted),
             highlightQuery = highlightQuery,
@@ -950,6 +953,7 @@ private fun EpisodeHorizontalRow(
                 downloadItem = episodeDownloadFor?.invoke(episode),
                 episodeRatingsVisibility = episodeRatingsVisibility,
                 blurUnwatchedEpisodes = blurUnwatchedEpisodes,
+                isEpisodic = metaType.isEpisodicType(),
                 metrics = rowMetrics,
                 onClick = { onEpisodeClick?.invoke(episode) },
                 onLongPress = { onEpisodeLongPress?.invoke(episode) },
@@ -972,6 +976,7 @@ private fun EpisodeHorizontalCard(
     downloadItem: DownloadItem? = null,
     episodeRatingsVisibility: EpisodeRatingsVisibility,
     blurUnwatchedEpisodes: Boolean,
+    isEpisodic: Boolean,
     metrics: EpisodeHorizontalCardMetrics,
     onClick: (() -> Unit)? = null,
     onLongPress: (() -> Unit)? = null,
@@ -1022,7 +1027,7 @@ private fun EpisodeHorizontalCard(
                 zoomCornerRadius = metrics.cornerRadius,
             ),
     ) {
-        val shouldBlurArtwork = blurUnwatchedEpisodes && !isWatched
+        val shouldBlurArtwork = isEpisodic && blurUnwatchedEpisodes && !isWatched
         if (imageUrl != null) {
             AsyncImage(
                 model = imageUrl,
@@ -1080,14 +1085,16 @@ private fun EpisodeHorizontalCard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                EpisodeCodeBadge(
-                    text = video.episodeBadge(),
-                    textSize = metrics.badgeTextSize,
-                    radius = metrics.badgeRadius,
-                    horizontalPadding = metrics.badgeHorizontalPadding,
-                    verticalPadding = metrics.badgeVerticalPadding,
-                    backgroundAlpha = 0.42f,
-                )
+                if (isEpisodic) {
+                    EpisodeCodeBadge(
+                        text = video.episodeBadge(),
+                        textSize = metrics.badgeTextSize,
+                        radius = metrics.badgeRadius,
+                        horizontalPadding = metrics.badgeHorizontalPadding,
+                        verticalPadding = metrics.badgeVerticalPadding,
+                        backgroundAlpha = 0.42f,
+                    )
+                }
                 if (downloadItem != null) {
                     EpisodeDownloadBadge(downloadItem = downloadItem)
                 }
@@ -1538,6 +1545,7 @@ private fun EpisodeListCard(
     downloadItem: DownloadItem? = null,
     episodeRatingsVisibility: EpisodeRatingsVisibility,
     blurUnwatchedEpisodes: Boolean,
+    isEpisodic: Boolean,
     sizing: SeriesContentSizing,
     modifier: Modifier = Modifier,
     highlightQuery: String? = null,
@@ -1597,7 +1605,7 @@ private fun EpisodeListCard(
             ) {
                 val episodeImage = rememberEpisodeImageState(video.thumbnail, fallbackImage)
                 val imageUrl = episodeImage.url
-                val shouldBlurArtwork = blurUnwatchedEpisodes && !isWatched
+                val shouldBlurArtwork = isEpisodic && blurUnwatchedEpisodes && !isWatched
                 if (imageUrl != null) {
                     AsyncImage(
                         model = imageUrl,
@@ -1623,14 +1631,16 @@ private fun EpisodeListCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    EpisodeCodeBadge(
-                        text = video.episodeBadge(),
-                        textSize = sizing.badgeTextSize,
-                        radius = sizing.badgeRadius,
-                        horizontalPadding = sizing.badgeHorizontalPadding,
-                        verticalPadding = sizing.badgeVerticalPadding,
-                        backgroundAlpha = 0.85f,
-                    )
+                    if (isEpisodic) {
+                        EpisodeCodeBadge(
+                            text = video.episodeBadge(),
+                            textSize = sizing.badgeTextSize,
+                            radius = sizing.badgeRadius,
+                            horizontalPadding = sizing.badgeHorizontalPadding,
+                            verticalPadding = sizing.badgeVerticalPadding,
+                            backgroundAlpha = 0.85f,
+                        )
+                    }
                     if (downloadItem != null) {
                         EpisodeDownloadBadge(downloadItem = downloadItem)
                     }

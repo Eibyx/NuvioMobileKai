@@ -232,9 +232,11 @@ internal fun HomeHeroSection(
     showMdbListRatings: Boolean = false,
     onItemClick: ((MetaPreview) -> Unit)? = null,
     onActiveArtworkChange: ((String?) -> Unit)? = null,
+    onArtworkSettled: (() -> Unit)? = null,
 ) {
     if (items.isEmpty()) return
     val artworkChoices by com.nuvio.app.features.artwork.ArtworkChoices.state.collectAsState()
+    val currentOnArtworkSettled by rememberUpdatedState(onArtworkSettled)
 
     val pagerState = key(items.size) {
         rememberPagerState(
@@ -508,8 +510,12 @@ internal fun HomeHeroSection(
                                     onSuccess = { state ->
                                         logHeroImageLoaded("home", artworkUrl, state.result)
                                         backdropFocus.onImageLoaded(state.result.image)
+                                        if (isCurrentLayer) currentOnArtworkSettled?.invoke()
                                     },
-                                    onError = { backdropFocus.onImageFailed() },
+                                    onError = {
+                                        backdropFocus.onImageFailed()
+                                        if (isCurrentLayer) currentOnArtworkSettled?.invoke()
+                                    },
                                 )
                             }
                         }

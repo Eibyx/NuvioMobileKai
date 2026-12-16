@@ -58,9 +58,13 @@ data class PlayerSettingsUiState(
     val showSkipButtons: Boolean = true,
     val showEndTime: Boolean = true,
     val seekPreviewEnabled: Boolean = true,
+    val seekPreviewMobileDataEnabled: Boolean = false,
+    val seekPreviewDetailedLogsEnabled: Boolean = false,
+    val seekPreviewMakers: Int = DefaultSeekPreviewMakers,
     val movieRecommendationsEnabled: Boolean = true,
     val autoShowSubtitlesOnRewindEnabled: Boolean = true,
     val autoShowSubtitlesOnMuteEnabled: Boolean = true,
+    val rememberBrightness: Boolean = false,
     val externalPlayerEnabled: Boolean = false,
     val externalPlayerForwardSubtitles: Boolean = false,
     val externalPlayerSendSkipSegments: Boolean = false,
@@ -84,6 +88,7 @@ data class PlayerSettingsUiState(
     val androidLibmpvYuv420pEnabled: Boolean = false,
     val androidAnimeUpscaleEnabled: Boolean = false,
     val androidAnimeLineSharpenEnabled: Boolean = false,
+    val androidAnimeSharpenMode: Int = AnimeSharpenModeQuality,
     val animePresetIndex: Int = 0,
     val animeAllMedia: Boolean = false,
     val androidExoChaptersEnabled: Boolean = true,
@@ -214,9 +219,13 @@ object PlayerSettingsRepository {
     private var showSkipButtons = true
     private var showEndTime = true
     private var seekPreviewEnabled = true
+    private var seekPreviewMobileDataEnabled = false
+    private var seekPreviewDetailedLogsEnabled = false
+    private var seekPreviewMakers = DefaultSeekPreviewMakers
     private var movieRecommendationsEnabled = true
     private var autoShowSubtitlesOnRewindEnabled = true
     private var autoShowSubtitlesOnMuteEnabled = true
+    private var rememberBrightness = false
     private var externalPlayerEnabled = false
     private var externalPlayerForwardSubtitles = false
     private var externalPlayerSendSkipSegments = false
@@ -239,6 +248,7 @@ object PlayerSettingsRepository {
     private var androidLibmpvYuv420pEnabled = false
     private var androidAnimeUpscaleEnabled = false
     private var androidAnimeLineSharpenEnabled = false
+    private var androidAnimeSharpenMode = AnimeSharpenModeQuality
     private var animePresetIndex = 0
     private var animeAllMedia = false
     private var androidExoChaptersEnabled = true
@@ -351,9 +361,13 @@ object PlayerSettingsRepository {
         showSkipButtons = true
         showEndTime = true
         seekPreviewEnabled = true
+        seekPreviewMobileDataEnabled = false
+        seekPreviewDetailedLogsEnabled = false
+        seekPreviewMakers = DefaultSeekPreviewMakers
         movieRecommendationsEnabled = true
         autoShowSubtitlesOnRewindEnabled = true
         autoShowSubtitlesOnMuteEnabled = true
+        rememberBrightness = false
         externalPlayerEnabled = false
         externalPlayerForwardSubtitles = false
         externalPlayerSendSkipSegments = false
@@ -376,6 +390,7 @@ object PlayerSettingsRepository {
         androidLibmpvYuv420pEnabled = false
         androidAnimeUpscaleEnabled = false
         androidAnimeLineSharpenEnabled = false
+        androidAnimeSharpenMode = AnimeSharpenModeQuality
         animePresetIndex = 0
         animeAllMedia = false
         androidExoChaptersEnabled = true
@@ -483,9 +498,14 @@ object PlayerSettingsRepository {
         showSkipButtons = PlayerSettingsStorage.loadShowSkipButtons() ?: true
         showEndTime = PlayerSettingsStorage.loadShowEndTime() ?: true
         seekPreviewEnabled = PlayerSettingsStorage.loadSeekPreviewEnabled() ?: true
+        seekPreviewMobileDataEnabled = PlayerSettingsStorage.loadSeekPreviewMobileDataEnabled() ?: false
+        seekPreviewDetailedLogsEnabled = PlayerSettingsStorage.loadSeekPreviewDetailedLogsEnabled() ?: false
+        seekPreviewMakers = (PlayerSettingsStorage.loadSeekPreviewMakers() ?: DefaultSeekPreviewMakers)
+            .coerceIn(MinSeekPreviewMakers, MaxSeekPreviewMakers)
         movieRecommendationsEnabled = PlayerSettingsStorage.loadMovieRecommendationsEnabled() ?: true
         autoShowSubtitlesOnRewindEnabled = PlayerSettingsStorage.loadAutoShowSubtitlesOnRewindEnabled() ?: true
         autoShowSubtitlesOnMuteEnabled = PlayerSettingsStorage.loadAutoShowSubtitlesOnMuteEnabled() ?: true
+        rememberBrightness = PlayerSettingsStorage.loadRememberBrightness() ?: false
         externalPlayerEnabled = PlayerSettingsStorage.loadExternalPlayerEnabled() ?: false
         externalPlayerForwardSubtitles = PlayerSettingsStorage.loadExternalPlayerForwardSubtitles() ?: false
         externalPlayerSendSkipSegments = PlayerSettingsStorage.loadExternalPlayerSendSkipSegments() ?: false
@@ -551,6 +571,8 @@ object PlayerSettingsRepository {
         androidLibmpvYuv420pEnabled = PlayerSettingsStorage.loadAndroidLibmpvYuv420pEnabled() ?: false
         androidAnimeUpscaleEnabled = PlayerSettingsStorage.loadAndroidAnimeUpscaleEnabled() ?: false
         androidAnimeLineSharpenEnabled = PlayerSettingsStorage.loadAndroidAnimeLineSharpenEnabled() ?: false
+        androidAnimeSharpenMode = (PlayerSettingsStorage.loadAndroidAnimeSharpenMode() ?: AnimeSharpenModeQuality)
+            .coerceIn(AnimeSharpenModePerformance, AnimeSharpenModeQuality)
         animePresetIndex = PlayerSettingsStorage.loadAnimePresetIndex() ?: 0
         animeAllMedia = PlayerSettingsStorage.loadAnimeAllMedia() ?: false
         androidExoChaptersEnabled = PlayerSettingsStorage.loadAndroidExoChaptersEnabled() ?: true
@@ -863,6 +885,31 @@ object PlayerSettingsRepository {
         PlayerSettingsStorage.saveSeekPreviewEnabled(enabled)
     }
 
+    fun setSeekPreviewMobileDataEnabled(enabled: Boolean) {
+        ensureLoaded()
+        if (seekPreviewMobileDataEnabled == enabled) return
+        seekPreviewMobileDataEnabled = enabled
+        publish()
+        PlayerSettingsStorage.saveSeekPreviewMobileDataEnabled(enabled)
+    }
+
+    fun setSeekPreviewDetailedLogsEnabled(enabled: Boolean) {
+        ensureLoaded()
+        if (seekPreviewDetailedLogsEnabled == enabled) return
+        seekPreviewDetailedLogsEnabled = enabled
+        publish()
+        PlayerSettingsStorage.saveSeekPreviewDetailedLogsEnabled(enabled)
+    }
+
+    fun setSeekPreviewMakers(count: Int) {
+        ensureLoaded()
+        val coerced = count.coerceIn(MinSeekPreviewMakers, MaxSeekPreviewMakers)
+        if (seekPreviewMakers == coerced) return
+        seekPreviewMakers = coerced
+        publish()
+        PlayerSettingsStorage.saveSeekPreviewMakers(coerced)
+    }
+
     fun setMovieRecommendationsEnabled(enabled: Boolean) {
         ensureLoaded()
         if (movieRecommendationsEnabled == enabled) return
@@ -885,6 +932,14 @@ object PlayerSettingsRepository {
         autoShowSubtitlesOnMuteEnabled = enabled
         publish()
         PlayerSettingsStorage.saveAutoShowSubtitlesOnMuteEnabled(enabled)
+    }
+
+    fun setRememberBrightness(enabled: Boolean) {
+        ensureLoaded()
+        if (rememberBrightness == enabled) return
+        rememberBrightness = enabled
+        publish()
+        PlayerSettingsStorage.saveRememberBrightness(enabled)
     }
 
     fun setExternalPlayerEnabled(enabled: Boolean) {
@@ -1104,6 +1159,15 @@ object PlayerSettingsRepository {
         androidAnimeLineSharpenEnabled = enabled
         publish()
         PlayerSettingsStorage.saveAndroidAnimeLineSharpenEnabled(enabled)
+    }
+
+    fun setAndroidAnimeSharpenMode(mode: Int) {
+        ensureLoaded()
+        val coerced = mode.coerceIn(AnimeSharpenModePerformance, AnimeSharpenModeQuality)
+        if (androidAnimeSharpenMode == coerced) return
+        androidAnimeSharpenMode = coerced
+        publish()
+        PlayerSettingsStorage.saveAndroidAnimeSharpenMode(coerced)
     }
 
     fun setAnimePresetIndex(index: Int) {
@@ -1820,9 +1884,13 @@ object PlayerSettingsRepository {
             showSkipButtons = showSkipButtons,
             showEndTime = showEndTime,
             seekPreviewEnabled = seekPreviewEnabled,
+            seekPreviewMobileDataEnabled = seekPreviewMobileDataEnabled,
+            seekPreviewDetailedLogsEnabled = seekPreviewDetailedLogsEnabled,
+            seekPreviewMakers = seekPreviewMakers,
             movieRecommendationsEnabled = movieRecommendationsEnabled,
             autoShowSubtitlesOnRewindEnabled = autoShowSubtitlesOnRewindEnabled,
             autoShowSubtitlesOnMuteEnabled = autoShowSubtitlesOnMuteEnabled,
+            rememberBrightness = rememberBrightness,
             externalPlayerEnabled = externalPlayerEnabled,
             externalPlayerForwardSubtitles = externalPlayerForwardSubtitles,
             externalPlayerSendSkipSegments = externalPlayerSendSkipSegments,
@@ -1849,6 +1917,7 @@ object PlayerSettingsRepository {
             androidLibmpvYuv420pEnabled = androidLibmpvYuv420pEnabled,
             androidAnimeUpscaleEnabled = androidAnimeUpscaleEnabled,
             androidAnimeLineSharpenEnabled = androidAnimeLineSharpenEnabled,
+            androidAnimeSharpenMode = androidAnimeSharpenMode,
             animePresetIndex = animePresetIndex,
             animeAllMedia = animeAllMedia,
             androidExoChaptersEnabled = androidExoChaptersEnabled,
@@ -1950,3 +2019,11 @@ internal fun normalizeSkipIntroOffsetSeconds(seconds: Int?): Int =
 
 internal fun normalizePlayerSkipSeconds(seconds: Int?): Int =
     seconds?.takeIf { it in PlayerSkipSecondsOptions } ?: PLAYER_SKIP_SECONDS_DEFAULT
+
+const val AnimeSharpenModePerformance = 0
+const val AnimeSharpenModeBalanced = 1
+const val AnimeSharpenModeQuality = 2
+
+const val MinSeekPreviewMakers = 1
+const val MaxSeekPreviewMakers = 6
+const val DefaultSeekPreviewMakers = 2

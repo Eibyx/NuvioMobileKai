@@ -212,6 +212,7 @@ fun CatalogScreen(
                         key = { item -> item.lazyKey },
                     ) { keyedItem ->
                         val item = keyedItem.value
+                        val libraryMembershipLookup = LocalLibraryMembershipLookup.current
                         CatalogPosterTile(
                             item = item,
                             cornerRadiusDp = posterCardStyle.cornerRadiusDp,
@@ -221,6 +222,8 @@ fun CatalogScreen(
                                 item = item,
                                 fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                             ),
+                            isInLibrary = target !is CatalogTarget.Library &&
+                                libraryMembershipLookup.contains(item.id, item.type),
                             onClick = onPosterClick?.let { { it(item) } },
                             onLongClick = onPosterLongClick?.let { { it(item) } },
                         )
@@ -303,6 +306,7 @@ private fun CatalogPosterTile(
     cornerRadiusDp: Int,
     hideLabels: Boolean,
     isWatched: Boolean,
+    isInLibrary: Boolean,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -350,7 +354,7 @@ private fun CatalogPosterTile(
             }
             NuvioPosterWatchedOverlay(
                 isWatched = isWatched,
-                isInLibrary = LocalLibraryMembershipLookup.current.contains(item.id, item.type),
+                isInLibrary = isInLibrary,
             )
         }
         if (!hideLabels) {

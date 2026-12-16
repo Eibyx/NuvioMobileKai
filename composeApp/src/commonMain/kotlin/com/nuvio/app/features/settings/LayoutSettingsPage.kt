@@ -48,6 +48,8 @@ import com.nuvio.app.features.details.MetaScreenBackgroundMode
 import com.nuvio.app.core.ui.Chip
 import com.nuvio.app.core.ui.ArtworkBackgroundStyle
 import nuvio.composeapp.generated.resources.collections_header
+import nuvio.composeapp.generated.resources.compose_settings_page_catalogs
+import nuvio.composeapp.generated.resources.settings_content_discovery_catalogs_description
 import nuvio.composeapp.generated.resources.compose_settings_page_continue_watching
 import nuvio.composeapp.generated.resources.compose_settings_page_homescreen
 import nuvio.composeapp.generated.resources.compose_settings_page_meta_screen
@@ -76,6 +78,7 @@ internal fun LazyListScope.layoutSettingsContent(
     onHomescreenClick: () -> Unit,
     onMetaScreenClick: () -> Unit,
     onStreamsClick: () -> Unit,
+    onCatalogsClick: () -> Unit,
     onCollectionsClick: () -> Unit,
     onContinueWatchingClick: () -> Unit,
     onPosterCustomizationClick: () -> Unit,
@@ -93,6 +96,13 @@ internal fun LazyListScope.layoutSettingsContent(
                     description = stringResource(Res.string.settings_content_discovery_homescreen_description),
                     isTablet = isTablet,
                     onClick = onHomescreenClick,
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+                SettingsNavigationRow(
+                    title = stringResource(Res.string.compose_settings_page_catalogs),
+                    description = stringResource(Res.string.settings_content_discovery_catalogs_description),
+                    isTablet = isTablet,
+                    onClick = onCatalogsClick,
                 )
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsNavigationRow(

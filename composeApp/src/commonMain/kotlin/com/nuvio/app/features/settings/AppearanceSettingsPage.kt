@@ -249,6 +249,8 @@ internal fun LazyListScope.appearanceSettingsContent(
                     }
                 }
                 SettingsGroupDivider(isTablet = isTablet)
+                AppFontSettingsRow(isTablet = isTablet)
+                SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
                     title = stringResource(Res.string.settings_appearance_system_font_scale),
                     description = stringResource(Res.string.settings_appearance_system_font_scale_description),

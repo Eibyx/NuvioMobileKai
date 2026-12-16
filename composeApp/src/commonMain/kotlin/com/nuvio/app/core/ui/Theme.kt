@@ -14,6 +14,9 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
@@ -27,6 +30,8 @@ import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.jetbrains_sans_bold
 import nuvio.composeapp.generated.resources.jetbrains_sans_regular
 import nuvio.composeapp.generated.resources.jetbrains_sans_semibold
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.Font
 
 val LocalAppTheme = staticCompositionLocalOf { AppTheme.WHITE }
@@ -112,7 +117,16 @@ private val JetBrainsSans: FontFamily
         Font(Res.font.jetbrains_sans_regular, FontWeight.Normal, FontStyle.Normal),
     )
 
-private fun nuvioTypography(fontFamily: FontFamily): Typography = Typography(
+private fun nuvioTypography(fontFamily: FontFamily): Typography {
+    val defaults = Typography()
+    return Typography(
+    displayMedium = defaults.displayMedium.copy(fontFamily = fontFamily),
+    displaySmall = defaults.displaySmall.copy(fontFamily = fontFamily),
+    headlineMedium = defaults.headlineMedium.copy(fontFamily = fontFamily),
+    headlineSmall = defaults.headlineSmall.copy(fontFamily = fontFamily),
+    titleSmall = defaults.titleSmall.copy(fontFamily = fontFamily),
+    bodySmall = defaults.bodySmall.copy(fontFamily = fontFamily),
+    labelSmall = defaults.labelSmall.copy(fontFamily = fontFamily),
     displayLarge = TextStyle(
         fontFamily = fontFamily,
         fontSize = NuvioTokens.Type.pageDisplay,
@@ -165,6 +179,7 @@ private fun nuvioTypography(fontFamily: FontFamily): Typography = Typography(
         letterSpacing = NuvioTokens.LetterSpacing.label,
     ),
 )
+}
 
 private fun nuvioTypeTokens(fontFamily: FontFamily): NuvioTypeScale = NuvioTypeScale(
     labelXs = TextStyle(
@@ -246,6 +261,10 @@ fun NuvioTheme(
     useSystemFontScale: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    val fontRevision by CustomAppFont.revision.collectAsState()
+    val customFont by produceState<FontFamily?>(null, fontRevision) {
+        value = withContext(Dispatchers.Default) { CustomAppFont.loadFamily() }
+    }
     val darkPalette = remember(appTheme, customThemeColors) {
         ThemeColors.getColorPalette(appTheme, customThemeColors)
     }
@@ -258,7 +277,8 @@ fun NuvioTheme(
     val colorScheme = if (dark) buildColorScheme(palette, amoled = amoled) else buildLightColorScheme(palette)
     val tokens = defaultNuvioThemeTokens(palette, amoled = amoled, colorScheme = colorScheme, dark = dark)
 
-    val fontFamily = when (appFont) {
+    // A font the user installed wins over the Nuvio/System choice.
+    val fontFamily = customFont ?: when (appFont) {
         AppFont.NUVIO -> JetBrainsSans
         AppFont.SYSTEM -> FontFamily.Default
     }
@@ -270,6 +290,7 @@ fun NuvioTheme(
             fontScale = if (useSystemFontScale) density.fontScale.coerceAtMost(MAX_SYSTEM_FONT_SCALE) else 1f,
         ),
         LocalNuvioThemeTokens provides tokens,
+        LocalCustomAppFontFamily provides customFont,
         LocalNuvioTypeScale provides nuvioTypeTokens(fontFamily),
         LocalRippleConfiguration provides NuvioRippleConfiguration,
         LocalAppTheme provides appTheme,

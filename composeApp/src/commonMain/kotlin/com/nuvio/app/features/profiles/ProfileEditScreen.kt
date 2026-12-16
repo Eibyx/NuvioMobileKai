@@ -63,6 +63,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.*
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -90,6 +91,7 @@ fun ProfileEditScreen(
     var customBackgroundUrlInput by rememberSaveable { mutableStateOf(currentProfile?.profileBackgroundUrl.orEmpty()) }
     var usesPrimaryAddons by rememberSaveable { mutableStateOf(currentProfile?.usesPrimaryAddons ?: false) }
     var isSaving by remember { mutableStateOf(false) }
+    var createError by remember { mutableStateOf<StringResource?>(null) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showPinSetup by remember { mutableStateOf(false) }
     var showPinClear by remember { mutableStateOf(false) }
@@ -156,8 +158,9 @@ fun ProfileEditScreen(
     val saveEnabled = name.isNotBlank() && !avatarUrlIsInvalid && !customBackgroundUrlIsInvalid && !isSaving
     val handleSave: () -> Unit = {
         isSaving = true
+        createError = null
         scope.launch {
-            try {
+            val result = try {
                 val avatarColorHex = visibleAvatarItem?.bgColor ?: fallbackColorHex
                 if (isNew) {
                     ProfileRepository.createProfile(
@@ -178,10 +181,16 @@ fun ProfileEditScreen(
                         profileBackgroundUrl = selectedBackgroundUrl,
                         usesPrimaryAddons = usesPrimaryAddons,
                     )
+                    ProfileCreationResult.Created
                 }
-                onSaved()
             } finally {
                 isSaving = false
+            }
+            when (result) {
+                ProfileCreationResult.Created -> onSaved()
+                ProfileCreationResult.Failed -> createError = Res.string.profile_create_failed
+                ProfileCreationResult.LimitReached -> createError = Res.string.profile_create_limit_reached
+                ProfileCreationResult.SignInRequired -> createError = Res.string.profile_create_sign_in_required
             }
         }
     }
@@ -425,6 +434,14 @@ fun ProfileEditScreen(
         }
         item {
             Spacer(modifier = Modifier.height(8.dp))
+            createError?.let { error ->
+                Text(
+                    text = stringResource(error),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
         }
 
         if (!isNew && (currentProfile?.profileIndex ?: 0) > 1) {
