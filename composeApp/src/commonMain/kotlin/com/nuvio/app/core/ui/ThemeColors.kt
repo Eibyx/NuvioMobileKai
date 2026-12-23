@@ -277,6 +277,131 @@ object ThemeColors {
         animatedGradient = true,
     )
 
+    // ---- Kai's metallic and jewel themes ----
+
+    val BlackGold = ThemeColorPalette(
+        secondary = Color(0xFFD4A537),
+        secondaryVariant = Color(0xFF8C6A1C),
+        accentGradient = listOf(
+            Color(0xFF6E5214),
+            Color(0xFFD4A537),
+            Color(0xFFF7E3A1),
+            Color(0xFFD4A537),
+            Color(0xFF6E5214),
+        ),
+        nativeAccentHex = "#E9C46A",
+        onSecondary = Color(0xFF0A0A0A),
+        onSecondaryVariant = Color.White,
+        focusRing = Color(0xFFF2D27A),
+        focusBackground = Color(0xFF2A2210),
+        background = Color(0xFF050505),
+        backgroundElevated = Color(0xFF111110),
+        backgroundCard = Color(0xFF1A1813),
+    )
+
+    val Champagne = ThemeColorPalette(
+        secondary = Color(0xFFE6C78F),
+        secondaryVariant = Color(0xFFB08D57),
+        accentGradient = listOf(Color(0xFFB08D57), Color(0xFFE6C78F), Color(0xFFFFF0D2)),
+        nativeAccentHex = "#F3DDB2",
+        onSecondary = Color(0xFF111111),
+        onSecondaryVariant = Color(0xFF111111),
+        focusRing = Color(0xFFF3DDB2),
+        focusBackground = Color(0xFF3A3020),
+        background = Color(0xFF100E0B),
+        backgroundElevated = Color(0xFF1E1B16),
+        backgroundCard = Color(0xFF29241C),
+    )
+
+    val Platinum = ThemeColorPalette(
+        secondary = Color(0xFFD9DEE6),
+        secondaryVariant = Color(0xFF9AA4B2),
+        accentGradient = listOf(
+            Color(0xFF8D96A3),
+            Color(0xFFD9DEE6),
+            Color(0xFFFFFFFF),
+            Color(0xFFC3CAD4),
+        ),
+        nativeAccentHex = "#E8ECF2",
+        onSecondary = Color(0xFF111111),
+        onSecondaryVariant = Color(0xFF111111),
+        focusRing = Color(0xFFFFFFFF),
+        focusBackground = Color(0xFF33373E),
+        background = Color(0xFF0C0D10),
+        backgroundElevated = Color(0xFF181A1F),
+        backgroundCard = Color(0xFF22252C),
+    )
+
+    val Bronze = ThemeColorPalette(
+        secondary = Color(0xFFCD7F32),
+        secondaryVariant = Color(0xFF8B4A1C),
+        accentGradient = listOf(Color(0xFF7A3E14), Color(0xFFCD7F32), Color(0xFFF2B27A)),
+        nativeAccentHex = "#E39A5A",
+        onSecondary = Color(0xFF111111),
+        onSecondaryVariant = Color.White,
+        focusRing = Color(0xFFF2B27A),
+        focusBackground = Color(0xFF3D2516),
+        background = Color(0xFF110C09),
+        backgroundElevated = Color(0xFF201712),
+        backgroundCard = Color(0xFF2B1E17),
+    )
+
+    val Sapphire = ThemeColorPalette(
+        secondary = Color(0xFF2F5BEA),
+        secondaryVariant = Color(0xFF1B3399),
+        accentGradient = listOf(Color(0xFF14247A), Color(0xFF2F5BEA), Color(0xFF7FA2FF)),
+        nativeAccentHex = "#5B82FF",
+        onSecondary = Color.White,
+        onSecondaryVariant = Color.White,
+        focusRing = Color(0xFF7FA2FF),
+        focusBackground = Color(0xFF16214A),
+        background = Color(0xFF080B14),
+        backgroundElevated = Color(0xFF111726),
+        backgroundCard = Color(0xFF172033),
+    )
+
+    val Ruby = ThemeColorPalette(
+        secondary = Color(0xFFE0115F),
+        secondaryVariant = Color(0xFF9B0A3F),
+        accentGradient = listOf(Color(0xFF6E0730), Color(0xFFE0115F), Color(0xFFFF6B9A)),
+        nativeAccentHex = "#FF3D7F",
+        onSecondary = Color.White,
+        onSecondaryVariant = Color.White,
+        focusRing = Color(0xFFFF6B9A),
+        focusBackground = Color(0xFF45122A),
+        background = Color(0xFF12080C),
+        backgroundElevated = Color(0xFF211217),
+        backgroundCard = Color(0xFF2C171F),
+    )
+
+    val DeepEmerald = ThemeColorPalette(
+        secondary = Color(0xFF0F9D6B),
+        secondaryVariant = Color(0xFF07613F),
+        accentGradient = listOf(Color(0xFF04442C), Color(0xFF0F9D6B), Color(0xFF4FD8A2)),
+        nativeAccentHex = "#2FC48C",
+        onSecondary = Color.White,
+        onSecondaryVariant = Color.White,
+        focusRing = Color(0xFF4FD8A2),
+        focusBackground = Color(0xFF0E3326),
+        background = Color(0xFF060E0B),
+        backgroundElevated = Color(0xFF0F1A15),
+        backgroundCard = Color(0xFF14241D),
+    )
+
+    val Lavender = ThemeColorPalette(
+        secondary = Color(0xFFB79CF2),
+        secondaryVariant = Color(0xFF8566D1),
+        accentGradient = listOf(Color(0xFF8566D1), Color(0xFFB79CF2), Color(0xFFE6DAFF)),
+        nativeAccentHex = "#CDB8FA",
+        onSecondary = Color(0xFF111111),
+        onSecondaryVariant = Color.White,
+        focusRing = Color(0xFFE6DAFF),
+        focusBackground = Color(0xFF2E2547),
+        background = Color(0xFF0E0C13),
+        backgroundElevated = Color(0xFF1A1722),
+        backgroundCard = Color(0xFF241F2F),
+    )
+
     fun getColorPalette(
         theme: AppTheme,
         customColors: CustomThemeColors = CustomThemeColors.Default,
@@ -287,6 +412,14 @@ object ThemeColors {
         AppTheme.ROSE_GOLD -> RoseGold
         AppTheme.ARCTIC_BLUE -> ArcticBlue
         AppTheme.GRAPHITE -> Graphite
+        AppTheme.BLACK_GOLD -> BlackGold
+        AppTheme.CHAMPAGNE -> Champagne
+        AppTheme.PLATINUM -> Platinum
+        AppTheme.BRONZE -> Bronze
+        AppTheme.SAPPHIRE -> Sapphire
+        AppTheme.RUBY -> Ruby
+        AppTheme.DEEP_EMERALD -> DeepEmerald
+        AppTheme.LAVENDER -> Lavender
         AppTheme.CRIMSON -> Crimson
         AppTheme.OCEAN -> Ocean
         AppTheme.VIOLET -> Violet

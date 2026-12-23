@@ -45,5 +45,10 @@ internal fun AppTheme.wordmarkResource(fallback: AppIconOption): DrawableResourc
         AppTheme.ROSE_GOLD -> AppIconOption.ROSE_GOLD.wordmarkResource
         AppTheme.ARCTIC_BLUE -> AppIconOption.ARCTIC_BLUE.wordmarkResource
         AppTheme.GRAPHITE -> AppIconOption.GRAPHITE.wordmarkResource
+        AppTheme.BLACK_GOLD, AppTheme.CHAMPAGNE -> AppIconOption.GOLD.wordmarkResource
+        AppTheme.PLATINUM -> AppIconOption.GRAPHITE.wordmarkResource
+        AppTheme.BRONZE -> AppIconOption.COPPER.wordmarkResource
+        AppTheme.SAPPHIRE -> AppIconOption.ARCTIC_BLUE.wordmarkResource
+        AppTheme.DEEP_EMERALD -> AppIconOption.EMERALD.wordmarkResource
         else -> fallback.wordmarkResource
     }

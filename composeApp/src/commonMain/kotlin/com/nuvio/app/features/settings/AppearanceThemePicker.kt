@@ -123,7 +123,8 @@ internal fun AppearanceThemePicker(
     val customColors by ThemeSettingsRepository.customThemeColors.collectAsStateWithLifecycle()
     val profileState by ProfileRepository.state.collectAsStateWithLifecycle()
     val profileId = profileState.activeProfile?.profileIndex
-    val gradientEnabled = memberAccess.tier != null
+    // Kai: the custom theme's gradient is open to everyone.
+    val gradientEnabled = true
     var showEditor by rememberSaveable(profileId, gradientEnabled) { mutableStateOf(false) }
     val themes = availableAppThemes(memberAccess.entitlements)
     // Animated themes preview their motion even while another theme is selected.

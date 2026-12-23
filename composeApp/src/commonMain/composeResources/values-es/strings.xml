@@ -4,6 +4,14 @@
     <string name="theme_rose_gold">Oro rosa</string>
     <string name="theme_arctic_blue">Azul ártico</string>
     <string name="theme_graphite">Grafito</string>
+    <string name="theme_black_gold">Negro y oro</string>
+    <string name="theme_champagne">Champán</string>
+    <string name="theme_platinum">Platino</string>
+    <string name="theme_bronze">Bronce</string>
+    <string name="theme_sapphire">Zafiro</string>
+    <string name="theme_ruby">Rubí</string>
+    <string name="theme_deep_emerald">Esmeralda oscuro</string>
+    <string name="theme_lavender">Lavanda</string>
     <string name="theme_messenger">Messenger</string>
     <string name="theme_amethyst">Amatista</string>
     <string name="theme_blossom">Flor</string>

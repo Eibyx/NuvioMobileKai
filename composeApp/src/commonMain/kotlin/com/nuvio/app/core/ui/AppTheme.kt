@@ -13,6 +13,14 @@ import nuvio.composeapp.generated.resources.theme_jade
 import nuvio.composeapp.generated.resources.theme_rose_gold
 import nuvio.composeapp.generated.resources.theme_arctic_blue
 import nuvio.composeapp.generated.resources.theme_graphite
+import nuvio.composeapp.generated.resources.theme_black_gold
+import nuvio.composeapp.generated.resources.theme_champagne
+import nuvio.composeapp.generated.resources.theme_platinum
+import nuvio.composeapp.generated.resources.theme_bronze
+import nuvio.composeapp.generated.resources.theme_sapphire
+import nuvio.composeapp.generated.resources.theme_ruby
+import nuvio.composeapp.generated.resources.theme_deep_emerald
+import nuvio.composeapp.generated.resources.theme_lavender
 import nuvio.composeapp.generated.resources.theme_custom
 import nuvio.composeapp.generated.resources.theme_amethyst
 import nuvio.composeapp.generated.resources.theme_blossom
@@ -27,6 +35,15 @@ enum class AppTheme {
     ROSE_GOLD,
     ARCTIC_BLUE,
     GRAPHITE,
+    // Kai's metallic and jewel themes.
+    BLACK_GOLD,
+    CHAMPAGNE,
+    PLATINUM,
+    BRONZE,
+    SAPPHIRE,
+    RUBY,
+    DEEP_EMERALD,
+    LAVENDER,
     CUSTOM,
     CRIMSON,
     OCEAN,
@@ -50,6 +67,14 @@ val AppTheme.labelRes: StringResource
         AppTheme.ROSE_GOLD -> Res.string.theme_rose_gold
         AppTheme.ARCTIC_BLUE -> Res.string.theme_arctic_blue
         AppTheme.GRAPHITE -> Res.string.theme_graphite
+        AppTheme.BLACK_GOLD -> Res.string.theme_black_gold
+        AppTheme.CHAMPAGNE -> Res.string.theme_champagne
+        AppTheme.PLATINUM -> Res.string.theme_platinum
+        AppTheme.BRONZE -> Res.string.theme_bronze
+        AppTheme.SAPPHIRE -> Res.string.theme_sapphire
+        AppTheme.RUBY -> Res.string.theme_ruby
+        AppTheme.DEEP_EMERALD -> Res.string.theme_deep_emerald
+        AppTheme.LAVENDER -> Res.string.theme_lavender
         AppTheme.CUSTOM -> Res.string.theme_custom
         AppTheme.CRIMSON -> Res.string.theme_crimson
         AppTheme.OCEAN -> Res.string.theme_ocean

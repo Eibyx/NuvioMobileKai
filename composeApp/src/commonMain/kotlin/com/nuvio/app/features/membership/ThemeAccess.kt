@@ -11,23 +11,35 @@ private val supporterThemes = linkedMapOf(
     AppTheme.GRAPHITE to CosmeticEntitlement.GRAPHITE_THEME,
 )
 
+/** Kai's own metallic and jewel themes, shown with the supporter ones. */
+private val kaiPremiumThemes = listOf(
+    AppTheme.BLACK_GOLD,
+    AppTheme.CHAMPAGNE,
+    AppTheme.PLATINUM,
+    AppTheme.BRONZE,
+    AppTheme.SAPPHIRE,
+    AppTheme.RUBY,
+    AppTheme.DEEP_EMERALD,
+    AppTheme.LAVENDER,
+)
+
+/** In Kai every theme is open: the supporter themes need no membership. */
+private val premiumThemes = supporterThemes.keys.toList() + kaiPremiumThemes
+
 private val standardThemes = listOf(AppTheme.WHITE) + AppTheme.entries.filterNot {
-    it == AppTheme.WHITE || it == AppTheme.CUSTOM || it in supporterThemes
+    it == AppTheme.WHITE || it == AppTheme.CUSTOM || it in premiumThemes
 }
 
-fun availableAppThemes(entitlements: CosmeticEntitlements): List<AppTheme> {
-    val supporter = supporterThemes
-        .filterValues(entitlements::includes)
-        .keys
-        .toList()
-    return supporter + AppTheme.CUSTOM + standardThemes
-}
+@Suppress("UNUSED_PARAMETER")
+fun availableAppThemes(entitlements: CosmeticEntitlements): List<AppTheme> =
+    premiumThemes + AppTheme.CUSTOM + standardThemes
 
 fun resolveAppTheme(
     selectedTheme: AppTheme?,
     entitlements: CosmeticEntitlements,
 ): AppTheme {
     if (selectedTheme == null) {
+        // Supporters still start on the first theme their membership gave them.
         return supporterThemes
             .filterValues(entitlements::includes)
             .keys
@@ -37,5 +49,6 @@ fun resolveAppTheme(
     return selectedTheme.takeIf { it in availableAppThemes(entitlements) } ?: AppTheme.WHITE
 }
 
-fun resolveCustomThemeColors(colors: CustomThemeColors, memberTier: MemberTier?): CustomThemeColors =
-    if (memberTier == null) CustomThemeColors.solid(colors.second) else colors
+/** The custom theme keeps its gradient with or without membership. */
+@Suppress("UNUSED_PARAMETER")
+fun resolveCustomThemeColors(colors: CustomThemeColors, memberTier: MemberTier?): CustomThemeColors = colors
