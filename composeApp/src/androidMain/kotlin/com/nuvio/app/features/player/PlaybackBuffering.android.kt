@@ -275,6 +275,8 @@ private class NativeReadAheadDataSource(
         var queuedBytes = 0L
         /** Size of the whole file, when the server gave it (open position + length). */
         var fileBytes = C.LENGTH_UNSET.toLong()
+        /** Where in the file the reader is: open position plus what it read. */
+        var readerPosition = 0L
         var ended = false
         var failure: IOException? = null
         var readerDone = false
@@ -325,6 +327,7 @@ private class NativeReadAheadDataSource(
         openedHeaders = upstream.responseHeaders
         val current = Session()
         if (length != C.LENGTH_UNSET.toLong()) current.fileBytes = dataSpec.position + length
+        current.readerPosition = dataSpec.position
         session = current
         PlaybackReadAheadStatus.active = PlaybackReadAheadStatus.Entry(current, current::queuedBytes, current.fileBytes)
         reader = Thread({ fill(current) }, "nuvio-native-read-ahead").apply {
@@ -354,6 +357,13 @@ private class NativeReadAheadDataSource(
                 if (current.closed) break
                 val read = upstream.read(scratch, 0, scratch.size)
                 if (read == C.RESULT_END_OF_INPUT) {
+                    if (endedEarly(current.readerPosition, current.fileBytes)) {
+                        // The server closed the connection before the end of the file: an error, so
+                        // ExoPlayer opens it again from here instead of taking it as the end.
+                        throw IOException(
+                            "Connection ended at ${current.readerPosition} of ${current.fileBytes} bytes",
+                        )
+                    }
                     synchronized(current.lock) {
                         current.ended = true
                         current.lock.notifyAll()
@@ -391,6 +401,7 @@ private class NativeReadAheadDataSource(
                     }
                     offset += count
                 }
+                current.readerPosition += read
             }
         } catch (_: InterruptedException) {
         } catch (error: Throwable) {
@@ -466,6 +477,10 @@ private class NativeReadAheadDataSource(
         const val READER_CLOSE_WAIT_MS = 500L
     }
 }
+
+/** True when a source with a known size stopped before its end. */
+internal fun endedEarly(readerPosition: Long, fileBytes: Long): Boolean =
+    fileBytes != C.LENGTH_UNSET.toLong() && readerPosition < fileBytes
 
 private const val LOCAL_FILE_MIN_BUFFER_MS = 5_000
 private const val LOCAL_FILE_MAX_BUFFER_MS = 15_000

@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player
 
+import kotlin.math.abs
+
 internal enum class PlaybackSourceFailure {
     None,
     ClosedStream,
@@ -20,6 +22,8 @@ internal class PlaybackReopenSession(
     var resumeGeneration: Int = 0
         private set
     private var resumeAlreadyAttempted: Boolean = false
+    private var lastReopenAtMs: Long? = null
+    private var sameSpotReopens: Int = 0
 
     fun onReady() {
         fallbackStartPositionMs = null
@@ -39,6 +43,16 @@ internal class PlaybackReopenSession(
             durationMs = durationMs,
             resumeAlreadyAttempted = resumeAlreadyAttempted,
         ) ?: return false
+        // Failing again and again at the same spot replayed the seconds before it in a loop
+        // (each reopen starts from the keyframe before): after a few tries the error is shown.
+        val previous = lastReopenAtMs
+        sameSpotReopens = if (previous != null && abs(reopenAtMs - previous) <= SAME_SPOT_WINDOW_MS) {
+            sameSpotReopens + 1
+        } else {
+            0
+        }
+        lastReopenAtMs = reopenAtMs
+        if (sameSpotReopens >= MAX_SAME_SPOT_REOPENS) return false
         resumeAlreadyAttempted = true
         probeAttempted = true
         fallbackStartPositionMs = reopenAtMs
@@ -48,6 +62,13 @@ internal class PlaybackReopenSession(
 
     fun markMimeProbe() {
         probeAttempted = true
+    }
+
+    private companion object {
+        /** Failures this close to the last reopen count as the same spot. */
+        const val SAME_SPOT_WINDOW_MS = 10_000L
+        /** Reopens at the same spot after the first one before giving up. */
+        const val MAX_SAME_SPOT_REOPENS = 2
     }
 }
 

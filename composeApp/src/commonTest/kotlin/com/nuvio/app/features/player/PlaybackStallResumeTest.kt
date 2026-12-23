@@ -58,4 +58,28 @@ class PlaybackStallResumeTest {
         assertEquals(1_193_023L, session.prepareStartPositionMs())
         assertFalse(session.probeAttempted)
     }
+
+    @Test
+    fun failingAgainAndAgainAtTheSameSpotStopsReopening() {
+        val session = PlaybackReopenSession(initialPositionMs = null)
+        val durationMs = 1_440_000L
+
+        session.onReady()
+        assertTrue(session.onFailure(PlaybackSourceFailure.ClosedStream, positionMs = 600_000L, durationMs = durationMs))
+        session.onReady()
+        assertTrue(session.onFailure(PlaybackSourceFailure.ClosedStream, positionMs = 601_500L, durationMs = durationMs))
+        session.onReady()
+        assertFalse(session.onFailure(PlaybackSourceFailure.ClosedStream, positionMs = 599_000L, durationMs = durationMs))
+    }
+
+    @Test
+    fun failuresFarApartKeepReopening() {
+        val session = PlaybackReopenSession(initialPositionMs = null)
+        val durationMs = 1_440_000L
+
+        for (positionMs in listOf(100_000L, 300_000L, 500_000L, 700_000L)) {
+            session.onReady()
+            assertTrue(session.onFailure(PlaybackSourceFailure.ClosedStream, positionMs = positionMs, durationMs = durationMs))
+        }
+    }
 }

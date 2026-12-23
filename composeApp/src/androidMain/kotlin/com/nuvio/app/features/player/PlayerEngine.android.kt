@@ -721,7 +721,7 @@ private fun ExoPlayerSurface(
             setParameters(parameters)
         }
 
-        val loadControl = playerSettings.buildPlaybackLoadControl(localFileSource = isLocalFileSource)
+        val loadControl = StarvationSafeLoadControl(playerSettings.buildPlaybackLoadControl(localFileSource = isLocalFileSource))
             .let { control -> if (liveStream) LiveStartLoadControl(control) else control }
 
         val liveAnimeSettings = PlayerSettingsRepository.uiState.value
@@ -3975,6 +3975,7 @@ private class NuvioLibmpvView(
                 InAppLogger.info("MPV/Android", "sub-add folder subtitle")
                 mpv.command("sub-add", path, "select")
             }
+            refreshSubtitleAtCurrentPosition()
         }
     }
 
@@ -3992,7 +3993,21 @@ private class NuvioLibmpvView(
                 InAppLogger.info("MPV/Android", "sub-add external subtitle file title=$title")
                 mpv.command("sub-add", path, "select", title)
             }
+            refreshSubtitleAtCurrentPosition()
         }
+    }
+
+    /**
+     * A subtitle added mid-video sometimes left out the line already on screen (the first dialogue)
+     * and showed only the next one. An exact seek to where the video is reads the subtitle again
+     * there, so that line shows too. Not at the very start, where there is nothing to catch up on.
+     */
+    private fun refreshSubtitleAtCurrentPosition() {
+        if (!fileLoaded) return
+        val positionSec = runCatching { mpv.getPropertyDouble("time-pos") }.getOrNull() ?: return
+        if (positionSec < SUBTITLE_REFRESH_MIN_POSITION_SEC) return
+        InAppLogger.info("MPV/Android", "refresh subtitles at ${"%.1f".format(positionSec)}s")
+        mpv.command("seek", positionSec.toString(), "absolute+exact")
     }
 
     fun refreshTracks(context: Context) {
@@ -4246,6 +4261,9 @@ private fun libmpvDefaultBufferMb(): Int =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) 64 else 32
 
 private const val LIBMPV_MAX_VOLUME_PERCENT = 400
+
+/** Below this position a just-added subtitle needs no refresh seek. */
+private const val SUBTITLE_REFRESH_MIN_POSITION_SEC = 1.0
 
 private fun Int.logIfMpvError(option: String) {
     if (this < 0) {
