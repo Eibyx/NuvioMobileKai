@@ -1152,7 +1152,8 @@ private fun LazyListScope.streamSection(
                         stream.playableDirectUrl != null ||
                         stream.shouldOpenExternally ||
                         stream.isAddonDebridCandidate ||
-                        CloudStreams.isCloudTarget(stream.serverTarget)
+                        CloudStreams.isCloudTarget(stream.serverTarget) ||
+                        stream.needsServerPreparation
                     ) {
                         onStreamLongPress(stream)
                     }
