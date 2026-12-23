@@ -1,3 +1,27 @@
+# Sincronización con el oficial y con luqman (23-dic-2026)
+
+Dos fusiones en `kai-sync-beta10`, sin rebase: primero el **oficial** (`cmp-rewrite`, 1.1.0-beta.10; 14 conflictos) y después **luqman** (`enhanced`, 1.1.0-beta.10; 20 conflictos, casi todos de su propia fusión del oficial). Release 4.8.0.
+
+## Decisiones
+
+| Tema | Qué se hizo |
+|---|---|
+| Panel de sincronización de subtítulos | Se conecta en el reproductor de Kai: pulsación larga en un subtítulo de la lista abre el panel; pulsación larga en el botón de subtítulos (barra configurable y botones clásicos) los activa o desactiva. `selectAddonSubtitleByUser` delega en `selectAddonSubtitle` de Kai (archivos locales y biblioteca de subtítulos). |
+| ASS externo en ExoPlayer | Se mantiene la ruta de Kai (`aiostreamsAss`, libmpv sobre ExoPlayer); la pista externa de libass del oficial no se usa para ASS. |
+| Inicio | El héroe sigue siendo el de Kai (el oficial quitó el botón "Ver detalles" del suyo). Esqueleto de carga de Kai. |
+| Capítulos | Créditos de hasta 15 min (oficial) y endings sin límite (Kai). |
+| Fuentes | Pulsación larga: nube de Kai y fuentes de servidor que necesitan preparación (oficial). |
+| Visto (luqman) | Se aplica "no borrar el historial del tracker cuando sale un episodio nuevo" también en las llamadas propias de Kai (`importedHits`). |
+| Vista previa de la barra | Sigue siendo la de Kai; la tira de fotogramas en el diseño clásico de luqman no se conecta. |
+| Strings en español | 25 traducciones nuevas en `values-es/strings_sync_beta10.xml`. |
+
+## Arreglos propios de esta versión
+
+- `StarvationSafeLoadControl`: ExoPlayer sigue cargando con menos de 5 s por delante aunque el tope de bytes esté lleno (el búfer de atrás del modo "búfer de mpv" lo llenaba y se quedaba cargando para siempre).
+- Read-ahead: un cierre de conexión antes del final del archivo es un error (ExoPlayer reabre), no un fin de archivo.
+- `PlaybackReopenSession`: tras dos reaperturas más en el mismo punto (±10 s) se muestra el error en lugar de repetir el trozo en bucle.
+- MPV: tras añadir un subtítulo local o de la carpeta a mitad del video, salto exacto a la posición actual para que se dibuje la línea que ya estaba en pantalla; mpvlib 1.1.11.8 (mpv 0.42, sin cambios de API).
+
 # Sincronización con el oficial y con luqman (16-dic-2026)
 
 Dos fusiones en `kai-sync-beta9`, sin rebase: **luqman** (`enhanced`, 1.1.0-beta.8; 23 conflictos) y después el **oficial** (`cmp-rewrite`, 1.1.0-beta.9; 35 conflictos). Release 4.7.0.

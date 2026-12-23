@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_tv_settings_section_sports_sources">Fuentes de deportes</string>
+    <string name="live_tv_sports_sources_description">Catálogos de addons que se usan para encontrar partidos en TV en vivo → Deportes. Un partido que coincide muestra una etiqueta que abre su ficha.</string>
+    <string name="live_tv_sports_sources_empty">Instala un addon de deportes, como SportsHub, Nebula Sports o PenguPlay, para usarlo aquí.</string>
+    <string name="library_source_connect">Conectar</string>
+    <string name="autosync_status_disabled">Desactivada</string>
+    <string name="subtitle_sync_panel_title">Sincronizar subtítulo</string>
+    <string name="subtitle_sync_force_audio">Sincronizar con el audio</string>
+    <string name="subtitle_sync_force_audio_desc">Ignora los subtítulos del video y ajusta este subtítulo a los diálogos</string>
+    <string name="subtitle_sync_use_embedded">Sincronizar con los subtítulos del video</string>
+    <string name="subtitle_sync_use_embedded_desc">Vuelve al ajuste hecho con los subtítulos que trae el video</string>
+    <string name="subtitle_sync_disable">Desactivar la sincronización automática</string>
+    <string name="subtitle_sync_disable_desc">Muestra este subtítulo con sus tiempos originales</string>
+    <string name="subtitle_sync_enable">Activar la sincronización automática</string>
+    <string name="subtitle_sync_enable_desc">Vuelve a sincronizar este subtítulo</string>
+    <string name="subtitle_sync_stat_source">Sincronizado con</string>
+    <string name="subtitle_sync_source_embedded">Subtítulos del video</string>
+    <string name="subtitle_sync_source_audio">Audio</string>
+    <string name="subtitle_sync_stat_offset">Desfase actual</string>
+    <string name="subtitle_sync_stat_offset_kept">Desfase medido (sin aplicar)</string>
+    <string name="subtitle_sync_stat_speed">Corrección de velocidad</string>
+    <string name="subtitle_sync_stat_segments">Partes con distinto desfase</string>
+    <string name="subtitle_sync_stat_coverage">Líneas coincidentes</string>
+    <string name="subtitle_sync_stat_user_delay">Tu retraso</string>
+    <string name="player_subtitles_turned_on">Subtítulos activados</string>
+    <string name="player_subtitles_turned_off">Subtítulos desactivados</string>
+</resources>

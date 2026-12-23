@@ -300,6 +300,7 @@ class AppearanceScreenshotTest(private val appearance: AppearanceMode) {
                     subtitleAutoSyncState = com.nuvio.app.features.player.SubtitleAutoSyncUiState(),
                     onBuiltInTrackSelected = {},
                     onAddonSubtitleSelected = {},
+                    onAddonSubtitleLongPress = {},
                     onStyleChanged = {},
                     onAddExternalSubtitle = {},
                     onSubtitleDelayChanged = {},

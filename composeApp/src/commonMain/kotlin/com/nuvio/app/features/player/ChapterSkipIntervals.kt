@@ -69,12 +69,9 @@ internal object ChapterSkipIntervals {
             val endSec = c.endMs / 1000.0
             val duration = endSec - startSec
             if (duration < MIN_DURATION_SEC) return@mapNotNull null
-            // Endings may be a film's long credits, and a scene runs as long as it runs;
-            // openings and recaps stay short, credits up to 15 minutes.
+            // A film's long end credits get up to 15 minutes; openings, endings and recaps stay short.
             val maxDuration = if (c.type == ChapterType.CREDITS) MAX_CREDITS_DURATION_SEC else MAX_DURATION_SEC
-            if (c.type != ChapterType.ENDING && c.type != ChapterType.POST_CREDITS && duration > maxDuration) {
-                return@mapNotNull null
-            }
+            if (c.type != ChapterType.POST_CREDITS && duration > maxDuration) return@mapNotNull null
             SkipInterval(
                 startTime = startSec,
                 endTime = endSec,
