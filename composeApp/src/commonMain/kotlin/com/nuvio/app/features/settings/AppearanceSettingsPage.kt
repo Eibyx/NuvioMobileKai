@@ -287,6 +287,7 @@ private fun AppearanceLanguageBottomSheet(
     }
 
     NuvioModalBottomSheet(
+        scrollContent = false,
         onDismissRequest = {
             coroutineScope.launch {
                 dismissNuvioBottomSheet(sheetState = sheetState, onDismiss = onDismiss)

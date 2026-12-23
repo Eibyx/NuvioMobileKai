@@ -124,7 +124,7 @@ internal fun FoldControls(
     onScrubChange: (Long) -> Unit,
     onScrubFinished: (Long) -> Unit,
     onSubtitleClick: () -> Unit,
-    onSubtitleLongClick: () -> Unit,
+    onSubtitleLongClick: (() -> Unit)?,
     onAudioClick: () -> Unit,
     onSourcesClick: (() -> Unit)?,
     onEpisodesClick: (() -> Unit)?,

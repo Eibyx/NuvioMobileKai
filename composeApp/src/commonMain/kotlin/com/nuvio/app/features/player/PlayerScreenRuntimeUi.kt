@@ -32,7 +32,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.WindowInsets
@@ -174,6 +173,10 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
     }
     val gestureCallbacks = rememberSurfaceGestureCallbacks()
     val onPinchZoom = rememberUpdatedState<(Float) -> Unit> { factor -> pinchVideoZoom(factor) }
+    val releaseZoomKey = videoZoomReleaseKey()
+    LaunchedEffect(releaseZoomKey) {
+        restoreVideoZoomForRelease()
+    }
     LaunchedEffect(playerController) {
         if (videoZoom != 1f) playerController?.setVideoZoom(videoZoom)
     }
@@ -1133,9 +1136,7 @@ private fun PlayerScreenRuntime.playbackResolutionLabel(forButton: Boolean): Str
 
 @Composable
 private fun PlayerScreenRuntime.RenderPlayerModals() {
-    if (com.nuvio.app.features.player.shaders.ShaderFiles.isSupported) {
-    }
-    val displayedPositionMs = if (showChaptersPanel || showSubmitIntroModal) {
+    val displayedPositionMs = if (showChaptersPanel || showSubmitIntroModal || subtitleSyncPanel != null) {
         scrubbingPositionMs ?: playbackSnapshot.positionMs
     } else {
         Snapshot.withoutReadObservation { scrubbingPositionMs ?: playbackSnapshot.positionMs }
@@ -1223,23 +1224,7 @@ private fun PlayerScreenRuntime.RenderPlayerModals() {
         subtitleAutoSyncState = subtitleAutoSyncState,
         onBuiltInSubtitleTrackSelected = { index ->
             clearAutoSubtitleState()
-            if (serverSubtitleTracks.isNotEmpty() && index >= 0) {
-                selectServerSubtitleTrack(index)
-            } else {
-                val wasCustom = useCustomSubtitles
-                isUserExplicitSubtitleSelection = true
-                preferredSubtitleSelectionApplied = true
-                selectedSubtitleIndex = index
-                selectedAddonSubtitleId = null
-                useCustomSubtitles = false
-                persistInternalSubtitlePreference(subtitleTracks.firstOrNull { it.index == index })
-                if (wasCustom) {
-                    playerController?.clearExternalSubtitleAndSelect(index)
-                } else {
-                    playerController?.selectSubtitleTrack(index)
-                }
-                if (hasBurnedInServerSubtitle) clearServerSubtitleTrack()
-            }
+            selectBuiltInSubtitleByUser(index)
         },
         onAddonSubtitleSelected = { addon -> selectAddonSubtitle(addon) },
         onExternalSubtitleImported = { imported, sourceName -> addImportedSubtitle(imported, sourceName) },

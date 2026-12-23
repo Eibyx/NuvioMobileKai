@@ -104,6 +104,7 @@ internal fun EpisodeShuffleSheet(
     }
 
     NuvioModalBottomSheet(
+        scrollContent = false,
         onDismissRequest = { if (!starting) dismiss() },
         sheetState = sheetState,
         fullHeight = true,

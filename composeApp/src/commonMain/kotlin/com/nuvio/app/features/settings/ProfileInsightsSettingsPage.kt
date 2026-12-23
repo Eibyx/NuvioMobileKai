@@ -1073,6 +1073,7 @@ private fun ProfileInsightCollectionSheet(
     val tokens = MaterialTheme.nuvio
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     NuvioModalBottomSheet(
+        scrollContent = false,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
     ) {

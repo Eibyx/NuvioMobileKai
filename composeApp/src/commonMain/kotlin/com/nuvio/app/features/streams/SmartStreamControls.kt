@@ -419,7 +419,7 @@ private fun SmartSheet(
     LaunchedEffect(closing) {
         if (closing) scrollState.stopScroll()
     }
-    NuvioModalBottomSheet(onDismissRequest = close, sheetState = sheetState) {
+    NuvioModalBottomSheet(scrollContent = false, onDismissRequest = close, sheetState = sheetState) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1052,6 +1052,7 @@ internal fun LazyListScope.smartSortedStreamSection(
             badgePlacement = badgePlacement,
             isCurrent = stream == bestStream,
             currentLabel = if (stream == bestStream) stringResource(Res.string.smart_streams_best_match) else null,
+            showLastUsedWhenCurrent = true,
             onClick = {
                 if (isSelectable) {
                     onStreamSelected(stream, resumePositionMs, resumeProgressFraction)
