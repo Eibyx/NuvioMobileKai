@@ -24,8 +24,15 @@ internal class StarvationSafeLoadControl(private val delegate: LoadControl) : Lo
 
     override fun shouldContinueLoading(parameters: LoadControl.Parameters): Boolean {
         if (delegate.shouldContinueLoading(parameters)) return true
+        val runtime = Runtime.getRuntime()
         return keepLoadingWhenStarved(
-            Util.getPlayoutDurationForMediaDuration(parameters.bufferedDurationUs, parameters.playbackSpeed),
+            bufferedPlayoutUs = Util.getPlayoutDurationForMediaDuration(
+                parameters.bufferedDurationUs,
+                parameters.playbackSpeed,
+            ),
+            allocatedBytes = delegate.allocator.totalBytesAllocated.toLong(),
+            usedHeapBytes = runtime.totalMemory() - runtime.freeMemory(),
+            maxHeapBytes = runtime.maxMemory(),
         )
     }
 
@@ -61,4 +68,21 @@ internal class StarvationSafeLoadControl(private val delegate: LoadControl) : Lo
 /** Below this much media ahead, loading goes on whatever the byte cap says. */
 internal const val STARVED_BUFFER_US = 5_000_000L
 
-internal fun keepLoadingWhenStarved(bufferedPlayoutUs: Long): Boolean = bufferedPlayoutUs < STARVED_BUFFER_US
+/**
+ * Loading past the byte cap is bounded too: a file whose audio and video sit far apart could
+ * otherwise keep filling memory with "less than 5 s ahead" until the app ran out of it and closed.
+ * It stops once the buffer holds half the heap, or the heap is three quarters full.
+ */
+internal fun keepLoadingWhenStarved(
+    bufferedPlayoutUs: Long,
+    allocatedBytes: Long,
+    usedHeapBytes: Long,
+    maxHeapBytes: Long,
+): Boolean {
+    if (bufferedPlayoutUs >= STARVED_BUFFER_US) return false
+    if (allocatedBytes >= maxHeapBytes / STARVED_BUFFER_HEAP_DIVISOR) return false
+    return usedHeapBytes < maxHeapBytes / 4 * 3
+}
+
+/** The starved buffer may grow to at most 1/this of the heap. */
+private const val STARVED_BUFFER_HEAP_DIVISOR = 2L

@@ -57,6 +57,8 @@ actual object AppDiagnostics {
     private const val LOG_FILE_MAX_BYTES = 512L * 1024
     private const val LOG_FILE_KEEP_BYTES = 256L * 1024
     private const val REPORT_LOG_LINES = 400
+    private const val EMERGENCY_RESERVE_BYTES = 1024 * 1024
+    private const val MINIMAL_STACK_FRAMES = 40
     private const val EXPORT_LOG_LINES = 1_500
     private const val EXPORT_PREVIOUS_LOG_LINES = 300
     private const val MAX_TRACE_CHARS = 24_000
@@ -170,9 +172,16 @@ actual object AppDiagnostics {
 
     private fun installCrashHandler() {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
+        // Freed first thing in a crash, so an out-of-memory error still leaves room to write it down.
+        var emergencyReserve: ByteArray? = ByteArray(EMERGENCY_RESERVE_BYTES)
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            emergencyReserve = null
             runCatching { writeCrashReport(thread, throwable) }
-                .onFailure { Log.e(TAG, "Could not save the crash report", it) }
+                .onFailure { error ->
+                    Log.e(TAG, "Could not save the crash report", error)
+                    // Not even the full report fit: keep at least what failed and where.
+                    runCatching { writeMinimalCrashReport(thread, throwable) }
+                }
             if (previous != null) {
                 previous.uncaughtException(thread, throwable)
             } else {
@@ -208,6 +217,19 @@ actual object AppDiagnostics {
         }
         val file = saveReport(now, UnexpectedExitKind.Crash, body)
         // commit(), not apply(): the process is about to die.
+        prefs.edit().putString(KEY_NOTICE_REPORT, file.name).commit()
+    }
+
+    private fun writeMinimalCrashReport(thread: Thread, throwable: Throwable) {
+        val now = System.currentTimeMillis()
+        val body = "Kind: ${UnexpectedExitKind.Crash.name}\n" +
+            "Time: ${formatTime(now)}\n" +
+            "Pid: ${Process.myPid()}\n" +
+            "Thread: ${thread.name}\n" +
+            "Exception: ${throwable.javaClass.name}\n\n" +
+            throwable.toString() + "\n" +
+            throwable.stackTrace.take(MINIMAL_STACK_FRAMES).joinToString("\n") { "\tat $it" } + "\n"
+        val file = saveReport(now, UnexpectedExitKind.Crash, body)
         prefs.edit().putString(KEY_NOTICE_REPORT, file.name).commit()
     }
 
