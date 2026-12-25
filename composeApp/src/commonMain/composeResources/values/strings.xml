@@ -349,7 +349,7 @@
     <string name="collections_header">Collections</string>
     <string name="collections_import_header">Import Collections</string>
     <string name="collections_import_json_placeholder">JSON</string>
-    <string name="collections_import_paste_description">Paste your collections JSON below.</string>
+    <string name="collections_import_paste_description">Paste the JSON of your collections below, or choose a .json file.</string>
     <string name="collections_import">Import</string>
     <string name="collections_new">New Collection</string>
     <string name="collections_pinned">Pinned</string>
@@ -3451,4 +3451,5 @@
     <string name="notifications_test_sent_for">Test notification sent for %1$s.</string>
     <string name="settings_romaji_titles">Anime titles in romaji</string>
     <string name="settings_romaji_titles_description">Shows anime by their Japanese name (e.g. Tensei shitara Ken deshita), taken from AniList.</string>
+    <string name="collections_import_from_file">Choose .json file</string>
 </resources>

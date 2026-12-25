@@ -341,7 +341,7 @@
     <string name="collections_header">Colecciones</string>
     <string name="collections_import_header">Importar colecciones</string>
     <string name="collections_import_json_placeholder">JSON</string>
-    <string name="collections_import_paste_description">Pega abajo el JSON de tus colecciones.</string>
+    <string name="collections_import_paste_description">Pega abajo el JSON de tus colecciones o elige un archivo .json.</string>
     <string name="collections_import">Importar</string>
     <string name="collections_new">Nueva colección</string>
     <string name="collections_pinned">Fijado</string>
@@ -2621,4 +2621,5 @@
     <string name="player_android_libmpv_output_gpu_desc">Renderer de compatibilidad para dispositivos con problemas con GPU next.</string>
     <string name="settings_romaji_titles">Títulos de anime en romaji</string>
     <string name="settings_romaji_titles_description">Muestra los anime con su nombre japonés (p. ej. Tensei shitara Ken deshita), tomado de AniList.</string>
+    <string name="collections_import_from_file">Elegir archivo .json</string>
 </resources>

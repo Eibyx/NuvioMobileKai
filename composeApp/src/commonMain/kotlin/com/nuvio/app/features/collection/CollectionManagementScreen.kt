@@ -1,5 +1,6 @@
 package com.nuvio.app.features.collection
 
+import nuvio.composeapp.generated.resources.collections_import_from_file
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -177,6 +178,19 @@ fun CollectionManagementScreen(
                 importText = it
                 importError = null
             },
+            onFileLoaded = { content ->
+                // A big file is imported straight away instead of being shown in the text box.
+                val result = CollectionRepository.validateJson(content)
+                if (result.valid) {
+                    CollectionRepository.importFromJson(content)
+                    showImportDialog = false
+                    importText = ""
+                    importError = null
+                } else {
+                    importError = result.error
+                }
+            },
+            onFileError = { importError = it },
             onConfirm = {
                 val result = CollectionRepository.validateJson(importText)
                 if (result.valid) {
@@ -366,9 +380,12 @@ private fun ImportDialog(
     importText: String,
     importError: String?,
     onTextChange: (String) -> Unit,
+    onFileLoaded: (String) -> Unit,
+    onFileError: (String) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val filePicker = rememberCollectionJsonFilePicker(onLoaded = onFileLoaded, onError = onFileError)
     DialogSurface(
         scrollContent = false,
         onDismissRequest = onDismiss,
@@ -405,6 +422,11 @@ private fun ImportDialog(
                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                 cursorColor = MaterialTheme.colorScheme.primary,
             ),
+        )
+        DialogButton(
+            text = stringResource(Res.string.collections_import_from_file),
+            onClick = filePicker::launch,
+            modifier = Modifier.fillMaxWidth(),
         )
         DialogButtons {
             DialogButton(
