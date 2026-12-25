@@ -31,6 +31,7 @@ private data class StoredCardDepthStylePreferences(
     val episodeCardsEnabled: Boolean = true,
     val castEnabled: Boolean = true,
     val trailersEnabled: Boolean = true,
+    val themeOutline: Boolean = true,
 )
 
 data class CardDepthStyleUiState(
@@ -43,6 +44,8 @@ data class CardDepthStyleUiState(
     val episodeCardsEnabled: Boolean = true,
     val castEnabled: Boolean = true,
     val trailersEnabled: Boolean = true,
+    /** A border in the theme colour around every card, so cards stand out on light and glass backgrounds. */
+    val themeOutline: Boolean = true,
 ) {
     fun isEnabledFor(surface: NuvioCardDepthSurface): Boolean =
         enabled && isSurfaceEnabled(surface)
@@ -84,6 +87,10 @@ object CardDepthStyleRepository {
 
     fun setEnabled(enabled: Boolean) {
         update { it.copy(enabled = enabled) }
+    }
+
+    fun setThemeOutline(enabled: Boolean) {
+        update { it.copy(themeOutline = enabled) }
     }
 
     fun setEdgeStrength(strength: Int) {
@@ -149,6 +156,7 @@ object CardDepthStyleRepository {
                 episodeCardsEnabled = stored.episodeCardsEnabled,
                 castEnabled = stored.castEnabled,
                 trailersEnabled = stored.trailersEnabled,
+                themeOutline = stored.themeOutline,
             )
         } else {
             CardDepthStyleUiState()
@@ -168,6 +176,7 @@ object CardDepthStyleRepository {
                     episodeCardsEnabled = _uiState.value.episodeCardsEnabled,
                     castEnabled = _uiState.value.castEnabled,
                     trailersEnabled = _uiState.value.trailersEnabled,
+                    themeOutline = _uiState.value.themeOutline,
                 ),
             ),
         )

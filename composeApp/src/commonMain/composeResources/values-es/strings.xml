@@ -760,6 +760,7 @@
     <string name="settings_card_depth_title">EFECTO DE PROFUNDIDAD DE TARJETA</string>
     <string name="settings_card_depth_description">Añade un borde superior iluminado y un suave brillo a las tarjetas de imágenes para un sutil efecto de profundidad.</string>
     <string name="settings_card_depth_enabled">Activar efecto de profundidad</string>
+    <string name="settings_card_theme_outline">Borde del color del tema</string>
     <string name="settings_card_depth_edge">Resplandor del borde</string>
     <string name="settings_card_depth_edge_subtle">Sutil</string>
     <string name="settings_card_depth_edge_balanced">Equilibrado</string>

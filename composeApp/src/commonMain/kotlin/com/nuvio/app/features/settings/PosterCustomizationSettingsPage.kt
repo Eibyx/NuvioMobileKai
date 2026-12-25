@@ -84,6 +84,7 @@ import nuvio.composeapp.generated.resources.settings_card_depth_coverage_half
 import nuvio.composeapp.generated.resources.settings_card_depth_coverage_top
 import nuvio.composeapp.generated.resources.settings_card_depth_coverage_value
 import nuvio.composeapp.generated.resources.settings_card_depth_enabled
+import nuvio.composeapp.generated.resources.settings_card_theme_outline
 import nuvio.composeapp.generated.resources.settings_card_depth_fine_tune
 import nuvio.composeapp.generated.resources.settings_card_depth_fine_tune_hint
 import nuvio.composeapp.generated.resources.settings_card_depth_fine_tune_title
@@ -334,6 +335,11 @@ private fun CardDepthStyleControls(
             text = stringResource(Res.string.settings_card_depth_description),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        PosterToggleRow(
+            title = stringResource(Res.string.settings_card_theme_outline),
+            checked = uiState.themeOutline,
+            onCheckedChange = CardDepthStyleRepository::setThemeOutline,
         )
         PosterToggleRow(
             title = stringResource(Res.string.settings_card_depth_enabled),

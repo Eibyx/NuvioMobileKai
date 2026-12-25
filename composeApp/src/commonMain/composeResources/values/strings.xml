@@ -892,6 +892,7 @@
     <string name="settings_card_depth_title">CARD DEPTH EFFECT</string>
     <string name="settings_card_depth_description">Adds a lit top edge and a soft sheen to image cards for a subtle sense of depth.</string>
     <string name="settings_card_depth_enabled">Enable depth effect</string>
+    <string name="settings_card_theme_outline">Border in the theme colour</string>
     <string name="settings_card_depth_edge">Edge glow</string>
     <string name="settings_card_depth_edge_subtle">Subtle</string>
     <string name="settings_card_depth_edge_balanced">Balanced</string>

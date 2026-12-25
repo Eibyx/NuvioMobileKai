@@ -57,6 +57,10 @@ import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.DisintegratingContainer
 import com.nuvio.app.core.ui.DisintegrationRequest
 import com.nuvio.app.core.ui.NuvioCardDepthSurface
+import com.nuvio.app.core.ui.ThemeOutlineWidth
+import com.nuvio.app.core.ui.themeCardOutlineColor
+import com.nuvio.app.features.artwork.ArtworkChoice
+import com.nuvio.app.features.artwork.ArtworkChoices
 import com.nuvio.app.core.ui.NuvioProgressBar
 import com.nuvio.app.core.ui.nuvioCardDepth
 import com.nuvio.app.core.ui.NuvioShelfSection
@@ -231,6 +235,16 @@ private fun ContinueWatchingItem.continueWatchingCardArtworkUrl(
     )
 }
 
+/** The logo, background and poster picked in "Elegir arte" also show on the card. */
+internal fun ContinueWatchingItem.withArtworkChoice(choice: ArtworkChoice?): ContinueWatchingItem {
+    if (choice == null || choice.isEmpty) return this
+    return copy(
+        logo = choice.logo ?: logo,
+        poster = choice.poster ?: poster,
+        background = choice.background ?: background,
+    )
+}
+
 private fun firstNonBlank(vararg values: String?): String? =
     values.firstOrNull { value -> !value.isNullOrBlank() }?.trim()
 
@@ -354,6 +368,7 @@ private fun HomeContinueWatchingSectionContent(
             )
         }
         val displayEntries = disintegration.sync(dataSourceKey, items, disintegrationRequest)
+        val artworkChoices by ArtworkChoices.state.collectAsState()
 
         NuvioShelfSection(
             title = title ?: stringResource(Res.string.compose_settings_page_continue_watching),
@@ -366,7 +381,7 @@ private fun HomeContinueWatchingSectionContent(
             animatePlacement = true,
             state = listState,
         ) { entry ->
-            val item = entry.item
+            val item = entry.item.withArtworkChoice(artworkChoices[entry.item.parentMetaId])
             val onClick = if (entry.exiting) null else onItemClick?.let { { it(item) } }
             val onLongClick = if (entry.exiting) null else onItemLongPress?.let { { it(item) } }
             DisintegratingContainer(
@@ -912,6 +927,7 @@ private fun ContinueWatchingWideCard(
     onLongClick: (() -> Unit)?,
 ) {
     val cornerRadius = rememberPosterCardStyleUiState().cornerRadiusDp.dp
+    val themeOutline = themeCardOutlineColor()
     Row(
         modifier = Modifier
             .width(layout.wideCardWidth)
@@ -919,8 +935,8 @@ private fun ContinueWatchingWideCard(
             .clip(RoundedCornerShape(cornerRadius))
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
             .border(
-                width = 1.5.dp,
-                color = MaterialTheme.surfaceOverlay(0.15f),
+                width = if (themeOutline != null) ThemeOutlineWidth else 1.5.dp,
+                color = themeOutline ?: MaterialTheme.surfaceOverlay(0.15f),
                 shape = RoundedCornerShape(cornerRadius),
             )
             .combinedClickable(

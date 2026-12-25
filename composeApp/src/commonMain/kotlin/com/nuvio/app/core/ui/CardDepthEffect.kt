@@ -1,6 +1,7 @@
 package com.nuvio.app.core.ui
 
 import androidx.compose.foundation.border
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
@@ -28,6 +29,17 @@ fun Modifier.nuvioCardDepth(
     fallbackBorderAlpha: Float = 0f,
 ): Modifier {
     val state = rememberCardDepthStyleUiState()
+    if (state.themeOutline) {
+        val outlined = border(width = ThemeOutlineWidth, color = MaterialTheme.nuvio.colors.accent, shape = shape)
+        if (!state.isEnabledFor(surface)) return outlined
+        // The theme border replaces the white edge; the sheen stays when depth is on.
+        return outlined.cardDepthVisual(
+            shape = shape,
+            edgeStrength = 0f,
+            sheenStrength = state.sheenStrength.toFloat(),
+            edgeCoverage = state.edgeCoverage.toFloat(),
+        )
+    }
     if (!state.isEnabledFor(surface)) {
         return if (fallbackBorderAlpha > 0f) {
             border(
@@ -47,6 +59,14 @@ fun Modifier.nuvioCardDepth(
         edgeCoverage = state.edgeCoverage.toFloat(),
     )
 }
+
+/** Thick enough to read on light and glass backgrounds. */
+internal val ThemeOutlineWidth = 2.dp
+
+/** The theme border for cards that draw their own frame, or null when it is turned off. */
+@Composable
+fun themeCardOutlineColor(): Color? =
+    if (rememberCardDepthStyleUiState().themeOutline) MaterialTheme.nuvio.colors.accent else null
 
 fun Modifier.cardDepthVisual(
     shape: Shape,
