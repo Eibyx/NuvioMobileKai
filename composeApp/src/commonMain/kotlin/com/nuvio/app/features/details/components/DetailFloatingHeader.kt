@@ -1,5 +1,6 @@
 package com.nuvio.app.features.details.components
 
+import com.nuvio.app.features.anilist.romajiName
 import com.nuvio.app.core.ui.isDarkAppearance
 import com.nuvio.app.core.ui.surfaceOverlay
 import androidx.compose.foundation.background
@@ -187,7 +188,7 @@ fun DetailFloatingHeader(
                         )
                     } else {
                         Text(
-                            text = meta.name,
+                            text = romajiName(meta.id, meta.type, meta.name, meta.genres),
                             color = MaterialTheme.colorScheme.onBackground,
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleLarge,

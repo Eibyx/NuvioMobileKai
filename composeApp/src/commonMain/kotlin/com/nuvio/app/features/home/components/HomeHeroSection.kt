@@ -1,5 +1,6 @@
 package com.nuvio.app.features.home.components
 
+import com.nuvio.app.features.anilist.romajiName
 import com.nuvio.app.features.home.HomeCatalogSettingsRepository
 import androidx.compose.runtime.collectAsState
 import com.nuvio.app.core.ui.NuvioWindowSize
@@ -911,7 +912,7 @@ private fun HeroContentBlock(
             )
         } else {
             Text(
-                text = item.name,
+                text = romajiName(item.id, item.type, item.name, item.genres),
                 modifier = Modifier
                     .fillMaxWidth()
                     .combinedClickable(

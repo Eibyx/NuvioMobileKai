@@ -1,5 +1,8 @@
 package com.nuvio.app.features.settings
 
+import com.nuvio.app.features.anilist.RomajiTitles
+import nuvio.composeapp.generated.resources.settings_romaji_titles
+import nuvio.composeapp.generated.resources.settings_romaji_titles_description
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -86,6 +89,7 @@ internal fun LazyListScope.layoutSettingsContent(
     item {
         val artworkBackgroundStyle by ThemeSettingsRepository.artworkBackgroundStyle.collectAsStateWithLifecycle()
         val showCatalogAccentEnabled by ThemeSettingsRepository.showCatalogAccentEnabled.collectAsStateWithLifecycle()
+        val romajiTitlesEnabled by RomajiTitles.enabled.collectAsStateWithLifecycle()
         SettingsSection(
             title = stringResource(Res.string.settings_appearance_section_home),
             isTablet = isTablet,
@@ -147,6 +151,14 @@ internal fun LazyListScope.layoutSettingsContent(
                     checked = showCatalogAccentEnabled,
                     isTablet = isTablet,
                     onCheckedChange = ThemeSettingsRepository::setShowCatalogAccent,
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+                SettingsSwitchRow(
+                    title = stringResource(Res.string.settings_romaji_titles),
+                    description = stringResource(Res.string.settings_romaji_titles_description),
+                    checked = romajiTitlesEnabled,
+                    isTablet = isTablet,
+                    onCheckedChange = RomajiTitles::setEnabled,
                 )
             }
         }

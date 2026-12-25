@@ -222,6 +222,10 @@ object AniListTracker : TrackingAuthProvider {
 
     internal fun linkFor(key: String): AniListLink? = queue.linkFor(key)
 
+    /** The entries a title maps to, for its romaji name; the saved link first. */
+    internal suspend fun linkForTitle(reference: TrackingMediaReference): AniListLink? =
+        queue.linkFor(reference.toPendingSend().key) ?: resolver.link(reference, sync.currentSnapshot())
+
     /** The AniList entry the list sync already maps [contentId] to, if the user's list has it. */
     fun knownMediaTitle(contentId: String): String? {
         val projection = sync.currentProjection()

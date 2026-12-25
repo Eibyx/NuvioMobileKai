@@ -112,10 +112,10 @@ internal fun OpeningOverlay(
                     .background(
                         Brush.verticalGradient(
                             colorStops = arrayOf(
-                                0f to Color.Black.copy(alpha = 0.3f),
-                                0.35f to Color.Black.copy(alpha = 0.6f),
-                                0.7f to Color.Black.copy(alpha = 0.8f),
-                                1f to Color.Black.copy(alpha = 0.9f),
+                                // The artwork stays clear; only the bottom gets a light shade for the text.
+                                0f to Color.Transparent,
+                                0.6f to Color.Transparent,
+                                1f to Color.Black.copy(alpha = 0.45f),
                             ),
                         ),
                     ),

@@ -1,5 +1,6 @@
 package com.nuvio.app.features.home.components
 
+import com.nuvio.app.features.anilist.romajiName
 import com.nuvio.app.core.ui.NuvioWindowSize
 import com.nuvio.app.core.ui.surfaceOverlay
 import com.nuvio.app.core.ui.contentOnSurface
@@ -381,7 +382,8 @@ private fun HomeContinueWatchingSectionContent(
             animatePlacement = true,
             state = listState,
         ) { entry ->
-            val item = entry.item.withArtworkChoice(artworkChoices[entry.item.parentMetaId])
+            val chosen = entry.item.withArtworkChoice(artworkChoices[entry.item.parentMetaId])
+            val item = chosen.copy(title = romajiName(chosen.parentMetaId, chosen.parentMetaType, chosen.title))
             val onClick = if (entry.exiting) null else onItemClick?.let { { it(item) } }
             val onLongClick = if (entry.exiting) null else onItemLongPress?.let { { it(item) } }
             DisintegratingContainer(

@@ -1,5 +1,6 @@
 package com.nuvio.app.features.home.components
 
+import com.nuvio.app.features.anilist.romajiName
 import com.nuvio.app.core.ui.NuvioWindowSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -189,7 +190,7 @@ private fun PosterGridTile(
         }
         if (!hideLabels) {
             Text(
-                text = item.name,
+                text = romajiName(item.id, item.type, item.name, item.genres),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 2,

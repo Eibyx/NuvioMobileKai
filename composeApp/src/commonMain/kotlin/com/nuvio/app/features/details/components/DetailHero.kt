@@ -1,5 +1,6 @@
 package com.nuvio.app.features.details.components
 
+import com.nuvio.app.features.anilist.romajiName
 import com.nuvio.app.features.details.MetaScreenSettingsRepository
 import androidx.compose.runtime.collectAsState
 import com.nuvio.app.core.ui.ArtworkLogoImage
@@ -324,7 +325,7 @@ fun DetailHero(
                         )
                     } else {
                         Text(
-                            text = meta.name,
+                            text = romajiName(meta.id, meta.type, meta.name, meta.genres),
                             modifier = Modifier.fillMaxWidth().then(logoLongPress),
                             style = if (isTablet) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayLarge,
                             color = MaterialTheme.colorScheme.onBackground,
