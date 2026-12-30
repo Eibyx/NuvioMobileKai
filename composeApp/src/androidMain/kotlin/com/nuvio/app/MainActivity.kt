@@ -225,6 +225,7 @@ open class MainActivity : AppCompatActivity() {
         StreamBadgeSettingsStorage.initialize(applicationContext)
         com.nuvio.app.features.artwork.ArtworkChoiceStorage.initialize(applicationContext)
         com.nuvio.app.features.anilist.RomajiTitleStorage.initialize(applicationContext)
+        com.nuvio.app.features.search.TmdbSearchStorage.initialize(applicationContext)
         BingeGroupCacheStorage.initialize(applicationContext)
         ProfileTitleFactsStorage.initialize(applicationContext)
         PluginStorage.initialize(applicationContext)

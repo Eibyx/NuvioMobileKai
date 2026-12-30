@@ -1,5 +1,6 @@
 package com.nuvio.app.features.search
 
+import nuvio.composeapp.generated.resources.search_tmdb_section_title
 import co.touchlab.kermit.Logger
 import com.nuvio.app.core.i18n.localizedMediaTypeLabel
 import com.nuvio.app.features.addons.AddonCatalog
@@ -91,7 +92,10 @@ object SearchRepository {
         val addonManifestErrorMessage = enabledAddons.firstEnabledManifestError()
         val activeAddons = enabledAddons.filter { it.manifest != null }
         val serverSearches = ServerCatalog.searchTargets()
-        if (activeAddons.isEmpty() && serverSearches.isEmpty()) {
+        val tmdbSearch = TmdbSearch.isEnabled()
+        // A TMDB id or link opens that title even without addons.
+        val tmdbReference = tmdbSearch && TmdbSearch.parseReference(normalizedQuery) != null
+        if (activeAddons.isEmpty() && serverSearches.isEmpty() && !tmdbReference) {
             activeJob?.cancel()
             lastRequestKey = null
             _uiState.value = SearchUiState(
@@ -110,7 +114,7 @@ object SearchRepository {
             addons = activeAddons,
             query = normalizedQuery,
         )
-        if (requests.isEmpty() && serverSearches.isEmpty()) {
+        if (requests.isEmpty() && serverSearches.isEmpty() && !tmdbReference) {
             activeJob?.cancel()
             lastRequestKey = null
             _uiState.value = SearchUiState(
@@ -132,14 +136,20 @@ object SearchRepository {
                     "${request.addon.manifestUrl}:${request.type}:${request.catalogId}"
                 },
             )
+            append("|tmdb:$tmdbSearch")
             serverSearches.forEach { ref ->
                 append("|server:${ref.connection.id}:${ref.kind.contentType}:")
                 append(ref.connection.selectedLibraries(ref.kind).joinToString(",") { it.id })
             }
         }
-        val loaders: List<suspend () -> HomeCatalogSection> =
-            requests.map { request -> suspend { request.toSection(forceRefresh = forceRefresh) } } +
-                serverSearches.map { ref ->
+        val tmdbLoader: List<suspend () -> HomeCatalogSection> = if (tmdbSearch) {
+            listOf(suspend { TmdbSearch.section(normalizedQuery, getString(Res.string.search_tmdb_section_title)) })
+        } else {
+            emptyList()
+        }
+        val addonLoaders: List<suspend () -> HomeCatalogSection> =
+            (if (tmdbReference) emptyList() else requests).map { request -> suspend { request.toSection(forceRefresh = forceRefresh) } } +
+                (if (tmdbReference) emptyList() else serverSearches).map { ref ->
                     suspend {
                         ServerCatalog.searchSection(ref, normalizedQuery).also { section ->
                             require(section.items.isNotEmpty()) {
@@ -148,6 +158,8 @@ object SearchRepository {
                         }
                     }
                 }
+        // The title an id names comes first; otherwise TMDB's results go below the addons'.
+        val loaders = if (tmdbReference) tmdbLoader + addonLoaders else addonLoaders + tmdbLoader
         if (canReuseRequestState(forceRefresh, requestKey, lastRequestKey)) return
         lastRequestKey = requestKey
 

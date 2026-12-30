@@ -2622,4 +2622,7 @@
     <string name="settings_romaji_titles">Títulos de anime en romaji</string>
     <string name="settings_romaji_titles_description">Muestra los anime con su nombre japonés (p. ej. Tensei shitara Ken deshita), tomado de AniList.</string>
     <string name="collections_import_from_file">Elegir archivo .json</string>
+    <string name="search_tmdb_section_title">TMDB</string>
+    <string name="settings_tmdb_search">Buscar también en TMDB</string>
+    <string name="settings_tmdb_search_description">Muestra también resultados de TMDB en el buscador, para títulos que tus addons aún no tienen. También puedes buscar un ID de TMDB (tmdb:12345) o pegar un enlace de TMDB.</string>
 </resources>

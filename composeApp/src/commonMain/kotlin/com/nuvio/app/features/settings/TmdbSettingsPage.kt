@@ -1,5 +1,8 @@
 package com.nuvio.app.features.settings
 
+import nuvio.composeapp.generated.resources.settings_tmdb_search
+import nuvio.composeapp.generated.resources.settings_tmdb_search_description
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -76,6 +79,15 @@ internal fun LazyListScope.tmdbSettingsContent(
             isTablet = isTablet,
         ) {
             SettingsGroup(isTablet = isTablet) {
+                val tmdbSearchEnabled by com.nuvio.app.features.search.TmdbSearch.enabled.collectAsState()
+                SettingsSwitchRow(
+                    title = stringResource(Res.string.settings_tmdb_search),
+                    description = stringResource(Res.string.settings_tmdb_search_description),
+                    checked = tmdbSearchEnabled,
+                    isTablet = isTablet,
+                    onCheckedChange = com.nuvio.app.features.search.TmdbSearch::setEnabled,
+                )
+                SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
                     title = stringResource(Res.string.settings_tmdb_enable_enrichment),
                     description = stringResource(Res.string.settings_tmdb_enable_enrichment_description),
