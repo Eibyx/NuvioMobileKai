@@ -3455,4 +3455,5 @@
     <string name="search_tmdb_section_title">TMDB</string>
     <string name="settings_tmdb_search">Search TMDB too</string>
     <string name="settings_tmdb_search_description">Also shows TMDB results in the search, for titles your addons do not list yet. You can also search for a TMDB id (tmdb:12345) or paste a TMDB link.</string>
+    <string name="artwork_source_addon">Addon</string>
 </resources>

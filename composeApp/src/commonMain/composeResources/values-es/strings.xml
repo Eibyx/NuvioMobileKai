@@ -2625,4 +2625,5 @@
     <string name="search_tmdb_section_title">TMDB</string>
     <string name="settings_tmdb_search">Buscar también en TMDB</string>
     <string name="settings_tmdb_search_description">Muestra también resultados de TMDB en el buscador, para títulos que tus addons aún no tienen. También puedes buscar un ID de TMDB (tmdb:12345) o pegar un enlace de TMDB.</string>
+    <string name="artwork_source_addon">Addon</string>
 </resources>

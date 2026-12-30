@@ -134,6 +134,11 @@ fun DetailHero(
                 imdbId = meta.imdbId,
                 tvdbId = meta.tvdbId,
                 language = com.nuvio.app.features.tmdb.TmdbSettingsRepository.snapshot().language,
+                addonArtwork = com.nuvio.app.features.artwork.ArtworkChoice(
+                    logo = meta.logo,
+                    background = meta.background,
+                    poster = meta.poster,
+                ),
                 onDismiss = { artworkPickerOpen = false },
             )
         }

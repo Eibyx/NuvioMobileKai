@@ -883,6 +883,11 @@ private fun HeroContentBlock(
             imdbId = details?.imdbId,
             tvdbId = details?.tvdbId,
             language = com.nuvio.app.features.tmdb.TmdbSettingsRepository.snapshot().language,
+            addonArtwork = com.nuvio.app.features.artwork.ArtworkChoice(
+                logo = details?.logo ?: item.logo,
+                background = details?.background ?: item.banner,
+                poster = details?.poster ?: item.poster,
+            ),
             onDismiss = { artworkPickerOpen = false },
         )
     }

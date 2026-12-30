@@ -1,5 +1,6 @@
 package com.nuvio.app.features.artwork
 
+import nuvio.composeapp.generated.resources.artwork_source_addon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -65,6 +66,8 @@ fun ArtworkPickerSheet(
     tvdbId: String?,
     language: String?,
     initialKind: ArtworkKind = ArtworkKind.LOGO,
+    /** The metadata addon's own logo, background and poster, shown first so they can be picked again. */
+    addonArtwork: ArtworkChoice? = null,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -167,7 +170,17 @@ fun ArtworkPickerSheet(
                             }) { Text(stringResource(Res.string.artwork_fanart_save)) }
                         }
                     }
-                    val list = loaded.of(kind)
+                    val addonUrl = when (kind) {
+                        ArtworkKind.LOGO -> addonArtwork?.logo
+                        ArtworkKind.BACKGROUND -> addonArtwork?.background
+                        ArtworkKind.POSTER -> addonArtwork?.poster
+                    }?.takeIf { it.isNotBlank() }
+                    val addonLabel = stringResource(Res.string.artwork_source_addon)
+                    // The addon's image is the default: picking it clears the choice.
+                    val addonCandidate = addonUrl?.let {
+                        ArtworkCandidate(url = it, previewUrl = it, source = addonLabel, language = null, detail = null)
+                    }
+                    val list = listOfNotNull(addonCandidate) + loaded.of(kind).filter { it.url != addonUrl }
                     if (list.isEmpty()) {
                         Text(stringResource(Res.string.artwork_none))
                     } else {
@@ -183,8 +196,9 @@ fun ArtworkPickerSheet(
                             modifier = Modifier.fillMaxWidth().height(520.dp),
                         ) {
                             items(list, key = { it.url }) { candidate ->
-                                CandidateTile(candidate, kind, candidate.url == selected) {
-                                    ArtworkChoices.set(id, kind, candidate.url)
+                                val isAddon = candidate === addonCandidate
+                                CandidateTile(candidate, kind, if (isAddon) selected == null else candidate.url == selected) {
+                                    ArtworkChoices.set(id, kind, if (isAddon) null else candidate.url)
                                 }
                             }
                         }
